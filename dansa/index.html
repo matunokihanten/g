@@ -1,433 +1,1938 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>究極の双方向錯視ラボ (Ultimate Spinning Illusion Lab)</title>
-  <style>
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; }
-    body {
-      background-color: #080a0d;
-      color: #f0f3f6;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", sans-serif;
-      display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-      height: 100dvh;
-      padding: env(safe-area-inset-top, 6px) 8px env(safe-area-inset-bottom, 6px) 8px;
-      user-select: none;
-    }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>究極の双方向錯視ラボ (Photorealistic Edition)</title>
+<style>
+:root {
+  --bg-deep: #07090d;
+  --panel-bg: #11141c;
+  --panel-border: #232938;
+  --ctrl-bg: #191e2a;
+  --ctrl-border: #2e3649;
+  --text-main: #edf2f7;
+  --text-sub: #8f9bb0;
+  --accent-cw: #3b9eff;
+  --accent-ccw: #ff5454;
+  --accent-ui: #58a6ff;
+}
 
-    header { width: 100%; max-width: 640px; text-align: center; flex-shrink: 0; padding-top: 2px; }
-    h1 { margin: 0 0 4px; font-size: clamp(0.92rem, 3.6vw, 1.15rem); font-weight: 700; letter-spacing: 0.02em; }
-    
-    .status-bar {
-      display: flex; justify-content: center; gap: 8px;
-      font-size: clamp(0.65rem, 2.2vw, 0.75rem); color: #9ba3af; margin-top: 2px;
-    }
-    .badge {
-      background: #15181e; border: 1px solid #282d38; padding: 3px 8px;
-      border-radius: 12px; display: inline-flex; align-items: center; gap: 4px;
-    }
-    .badge strong { color: #58a6ff; }
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
 
-    .stage {
-      display: flex; gap: clamp(4px, 1.5vw, 12px); align-items: center; justify-content: center;
-      width: 100%; flex: 1; min-height: 0; padding: 4px 0;
-    }
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background-color: var(--bg-deep);
+}
 
-    .dancer-container { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; min-height: 0; flex: 1 1 0; max-width: 190px; }
-    .dancer-container.main { flex: 1.4 1 0; max-width: 270px; }
-    .stage.guides-hidden .dancer-container.main { max-width: 350px; flex: 1 1 100%; }
+body {
+  color: var(--text-main);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100dvh;
+  padding: max(env(safe-area-inset-top, 0px), 4px) 6px max(env(safe-area-inset-bottom, 0px), 4px) 6px;
+  gap: 5px;
+  user-select: none;
+  touch-action: manipulation;
+}
 
-    .canvas-wrapper {
-      width: 100%; height: calc(100% - 20px); display: flex; align-items: center; justify-content: center;
-      min-height: 0; border-radius: 10px; overflow: hidden;
-      background: radial-gradient(circle at 50% 50%, #171b22 0%, #0b0d12 100%);
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.7);
-      border: 1px solid rgba(255, 255, 255, 0.06); position: relative;
-    }
-    .canvas-wrapper.center-bg {
-      background: radial-gradient(circle at 50% 45%, #ffffff 0%, #c1c8d1 100%);
-      border: 1px solid rgba(255, 255, 255, 0.3);
-    }
-    .canvas-wrapper canvas { display: block; width: 100% !important; height: 100% !important; object-fit: contain; }
+/* 極薄1行ヘッダー */
+header {
+  width: 100%;
+  max-width: 920px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-shrink: 0;
+  min-height: 26px;
+  padding: 0 2px;
+}
 
-    .label { height: 18px; line-height: 18px; margin-top: 2px; font-size: clamp(0.6rem, 2vw, 0.7rem); color: #9aa0a6; text-align: center; white-space: nowrap; }
-    .dancer-container.main .label { color: #ffffff; font-weight: 600; }
+h1 {
+  margin: 0;
+  font-size: clamp(0.8rem, 3.3vw, 1.02rem);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
-    /* コントロール・ドック */
-    .dock-panel {
-      width: 100%; max-width: 600px; background: #12141a; border: 1px solid #232833;
-      border-radius: 14px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; flex-shrink: 0;
-    }
+.status-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
 
-    .row { display: grid; grid-template-columns: 82px 1fr 35px; align-items: center; gap: 6px; font-size: 0.7rem; color: #b5bcc9; }
-    
-    /* セレクトボックス（プルダウン） */
-    select {
-      width: 100%; padding: 4px 6px; background: #1b1f28; color: #58a6ff;
-      border: 1px solid #2d3442; border-radius: 6px; font-size: 0.75rem; font-weight: 600; cursor: pointer; outline: none;
-    }
-    select:focus { border-color: #58a6ff; }
+.badge {
+  background: #141822;
+  border: 1px solid var(--panel-border);
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: clamp(0.62rem, 2.2vw, 0.72rem);
+  color: var(--text-sub);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
 
-    input[type=range] { accent-color: #58a6ff; height: 4px; width: 100%; cursor: pointer; }
-    .slider-val { text-align: right; font-variant-numeric: tabular-nums; color: #8c95a5; }
+.badge strong {
+  color: var(--accent-ui);
+  font-variant-numeric: tabular-nums;
+}
 
-    .button-row { display: flex; gap: 5px; justify-content: space-between; margin-top: 2px; }
-    .btn {
-      flex: 1; background: #1b1e26; color: #e6edf3; border: 1px solid #323847; padding: 7px 2px;
-      font-size: clamp(0.64rem, 2.1vw, 0.74rem); border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.15s;
-    }
-    .btn:active { transform: scale(0.96); background: #262b36; }
-    .btn.active-cw { border-color: #1e88e5; background: rgba(30, 136, 229, 0.25); color: #90caf9; }
-    .btn.active-ccw { border-color: #e53935; background: rgba(229, 57, 53, 0.25); color: #ffcdd2; }
-  </style>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+/* 3Dステージ（デフォルト：横画面・PC向け3カラム） */
+.stage {
+  width: 100%;
+  max-width: 920px;
+  flex: 1 1 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1.45fr 1fr;
+  grid-template-rows: 1fr;
+  gap: 6px;
+}
+
+.stage.guides-hidden {
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr;
+}
+
+.dancer-container {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+}
+
+.stage.guides-hidden .side-guide {
+  display: none;
+}
+
+.canvas-wrapper {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  position: relative;
+  background: radial-gradient(ellipse at 50% 42%, #1d2330 0%, #0d1017 70%, #07090d 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 4px 16px rgba(0, 0, 0, 0.65);
+}
+
+.canvas-wrapper.center-bg {
+  background: radial-gradient(ellipse at 50% 42%, #f8fafc 0%, #d8dfe8 68%, #b6c0ce 100%);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+}
+
+.canvas-wrapper canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+/* キャンバス内オーバーレイラベル（縦幅の節約） */
+.overlay-label {
+  position: absolute;
+  top: 5px;
+  left: 6px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: clamp(0.58rem, 2vw, 0.68rem);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+  z-index: 2;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  white-space: nowrap;
+}
+
+.label-cw {
+  background: rgba(10, 16, 28, 0.68);
+  color: var(--accent-cw);
+  border: 1px solid rgba(59, 158, 255, 0.35);
+}
+
+.label-ccw {
+  background: rgba(24, 10, 14, 0.68);
+  color: var(--accent-ccw);
+  border: 1px solid rgba(255, 84, 84, 0.35);
+}
+
+.label-main {
+  background: rgba(12, 16, 24, 0.72);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+/* スマホ縦画面専用：上段メイン全幅＋下段ガイド2列（モデル視認性を最大化） */
+@media (max-aspect-ratio: 4/5) {
+  .stage {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1.55fr 1fr;
+    gap: 5px;
+  }
+  .dancer-container.main {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+  .dancer-container.guide-cw {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .dancer-container.guide-ccw {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .stage.guides-hidden {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr;
+  }
+  .stage.guides-hidden .dancer-container.main {
+    grid-column: 1;
+    grid-row: 1;
+  }
+}
+
+/* 超コンパクト・コントロール・ドック（3行完結） */
+.dock-panel {
+  width: 100%;
+  max-width: 920px;
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+/* 1行目：モチーフ選択＋再生/リセット */
+.dock-top-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+select {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 30px;
+  padding: 0 8px;
+  background: var(--ctrl-bg);
+  color: #7cc0ff;
+  border: 1px solid var(--ctrl-border);
+  border-radius: 7px;
+  font-size: clamp(0.7rem, 2.6vw, 0.78rem);
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+}
+
+select:focus {
+  border-color: var(--accent-ui);
+}
+
+.icon-btn {
+  flex: 0 0 32px;
+  height: 30px;
+  background: var(--ctrl-bg);
+  color: var(--text-main);
+  border: 1px solid var(--ctrl-border);
+  border-radius: 7px;
+  font-size: 0.78rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transition: background 0.12s, transform 0.1s;
+}
+
+.icon-btn:active {
+  transform: scale(0.94);
+  background: #252c3d;
+}
+
+.icon-btn.paused {
+  border-color: #f0a500;
+  color: #ffd166;
+  background: rgba(240, 165, 0, 0.16);
+}
+
+/* 2行目：2カラム並列スライダー */
+.sliders-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.slider-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  background: #151924;
+  border: 1px solid #202636;
+  border-radius: 7px;
+  padding: 3px 7px 2px;
+}
+
+.slider-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: clamp(0.6rem, 2.2vw, 0.68rem);
+  color: var(--text-sub);
+  line-height: 1.1;
+}
+
+.slider-val {
+  color: var(--text-main);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 18px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: #2b3346;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent-ui);
+  border: 2px solid #0e121a;
+  margin-top: -5px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+}
+
+input[type="range"]::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: #2b3346;
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent-ui);
+  border: 2px solid #0e121a;
+}
+
+/* 3行目：アクションボタン群 */
+.button-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 0.9fr;
+  gap: 5px;
+}
+
+.btn {
+  height: 32px;
+  background: var(--ctrl-bg);
+  color: var(--text-main);
+  border: 1px solid var(--ctrl-border);
+  border-radius: 7px;
+  padding: 0 4px;
+  font-size: clamp(0.64rem, 2.4vw, 0.74rem);
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  white-space: nowrap;
+  transition: background 0.14s, border-color 0.14s, transform 0.1s;
+}
+
+.btn:active {
+  transform: scale(0.96);
+  background: #252b3b;
+}
+
+.btn.active-cw {
+  border-color: var(--accent-cw);
+  background: rgba(59, 158, 255, 0.22);
+  color: #a8d4ff;
+}
+
+.btn.active-ccw {
+  border-color: var(--accent-ccw);
+  background: rgba(255, 84, 84, 0.22);
+  color: #ffc2c2;
+}
+
+/* エラー表示フォールバック */
+.fatal-error {
+  position: fixed;
+  inset: 16px;
+  background: #1a1216;
+  border: 1px solid #ff5454;
+  color: #ffd6d6;
+  border-radius: 12px;
+  padding: 16px;
+  display: none;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  z-index: 999;
+  font-size: 0.85rem;
+  line-height: 1.6;
+}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 </head>
 <body>
 
-  <header>
-    <h1>究極の双方向錯視ラボ</h1>
-    <div class="status-bar">
-      <span class="badge">視覚反転: <strong id="switchCount">0</strong>回</span>
-      <span class="badge">現在認識: <strong id="currentPerception">-</strong></span>
-    </div>
-  </header>
+<header>
+  <h1>究極の双方向錯視ラボ</h1>
+  <div class="status-bar">
+    <span class="badge">反転:<strong id="switchCount">0</strong></span>
+    <span class="badge">認識:<strong id="currentPerception">-</strong></span>
+  </div>
+</header>
 
-  <div class="stage" id="stage">
-    <div class="dancer-container side-guide">
-      <div class="canvas-wrapper" id="wrapLeft"></div>
-      <div class="label" style="color: #4da3ff;">時計回り誘導</div>
+<main class="stage" id="stage">
+  <section class="dancer-container side-guide guide-cw">
+    <div class="canvas-wrapper" id="wrapLeft">
+      <span class="overlay-label label-cw">↻ 時計回り誘導</span>
     </div>
-    <div class="dancer-container main">
-      <div class="canvas-wrapper center-bg" id="wrapCenter"></div>
-      <div class="label"><strong>完全な錯視シルエット</strong></div>
+  </section>
+  <section class="dancer-container main">
+    <div class="canvas-wrapper center-bg" id="wrapCenter">
+      <span class="overlay-label label-main">完全錯視シルエット</span>
     </div>
-    <div class="dancer-container side-guide">
-      <div class="canvas-wrapper" id="wrapRight"></div>
-      <div class="label" style="color: #ff5252;">反時計回り誘導</div>
+  </section>
+  <section class="dancer-container side-guide guide-ccw">
+    <div class="canvas-wrapper" id="wrapRight">
+      <span class="overlay-label label-ccw">↺ 反時計回り誘導</span>
     </div>
+  </section>
+</main>
+
+<section class="dock-panel" aria-label="錯視コントロール">
+  <div class="dock-top-row">
+    <select id="modelSelect" aria-label="錯視モチーフ選択">
+      <option value="dancer">💃 バレリーナ（解剖学的シルエット錯視）</option>
+      <option value="horse">🐎 サラブレッド（疾走ギャロップ逆転）</option>
+      <option value="chair">🪑 デザイナーズチェア（ネッカー立体構造）</option>
+      <option value="dna">🧬 DNA二重らせん（分子構造・昇降錯視）</option>
+      <option value="rings">🔗 インターロックリング（貫通トーラス）</option>
+      <option value="stairs">🪜 建築螺旋階段（エッシャー階段錯視）</option>
+      <option value="gymnast">🚩 ヒューマンフラッグ（回転軸錯覚）</option>
+      <option value="windmill">🌀 翼型3枚タービン（表裏反転錯視）</option>
+    </select>
+    <button type="button" class="icon-btn" id="btnPlayPause" title="一時停止 / 再生" aria-label="一時停止または再生">⏸</button>
+    <button type="button" class="icon-btn" id="btnResetCount" title="反転回数をリセット" aria-label="反転回数リセット">⟲</button>
   </div>
 
-  <div class="dock-panel">
-    <!-- モチーフ選択プルダウン -->
-    <div class="row" style="grid-template-columns: 82px 1fr;">
-      <span>モチーフ</span>
-      <select id="modelSelect">
-        <option value="dancer">💃 ダンサー（基本の錯視）</option>
-        <option value="chair">🪑 椅子（ネッカー立体構造）</option>
-        <option value="dna">🧬 3D二重らせん（上昇/下降の曖昧性）</option>
-        <option value="rings">🔗 連結トーラス（メビウス的貫通）</option>
-        <option value="stairs">🪜 螺旋階段（エッシャーの階段）</option>
-        <option value="horse">🐎 走る馬（前後逆転ギャロップ）</option>
-        <option value="gymnast">🚩 ヒューマンフラッグ（回転軸の錯覚）</option>
-        <option value="windmill">🌀 3枚プロペラ（表裏の反転）</option>
-      </select>
-    </div>
-
-    <!-- スライダー -->
-    <div class="row">
-      <span>視点仰角</span>
-      <input type="range" id="pitchSlider" min="-45" max="45" value="12" step="1">
-      <span class="slider-val" id="pitchVal">+12°</span>
-    </div>
-    <div class="row">
-      <span>奥行アシスト</span>
+  <div class="sliders-grid">
+    <label class="slider-cell" for="pitchSlider">
+      <span class="slider-head">
+        <span>視点仰角</span>
+        <span class="slider-val" id="pitchVal">+10°</span>
+      </span>
+      <input type="range" id="pitchSlider" min="-45" max="45" value="10" step="1">
+    </label>
+    <label class="slider-cell" for="assistSlider">
+      <span class="slider-head">
+        <span>奥行アシスト</span>
+        <span class="slider-val" id="assistVal">0%</span>
+      </span>
       <input type="range" id="assistSlider" min="0" max="100" value="0" step="1">
-      <span class="slider-val" id="assistVal">0%</span>
-    </div>
-
-    <!-- アクションボタン -->
-    <div class="button-row">
-      <button class="btn" id="btnPerceiveCw">↻ 時計回り</button>
-      <button class="btn" id="btnPerceiveCcw">↺ 反時計回り</button>
-      <button class="btn" id="toggleGuidesBtn" style="flex: 0.85;">ガイド非表示</button>
-    </div>
+    </label>
   </div>
 
-  <script>
-    // -------------------------------------------------------------
-    // 共通マテリアル生成ファクトリ
-    // -------------------------------------------------------------
-    function getMaterials(mode) {
-      if (mode === 'center') {
-        return {
-          base: new THREE.MeshBasicMaterial({ color: 0x050505, side: THREE.DoubleSide }),
-          left: new THREE.MeshBasicMaterial({ color: 0x050505, side: THREE.DoubleSide }),
-          right: new THREE.MeshBasicMaterial({ color: 0x050505, side: THREE.DoubleSide }),
-          highlight: new THREE.MeshBasicMaterial({ color: 0x050505, transparent: true, opacity: 0 })
-        };
-      }
-      return {
-        base: new THREE.MeshPhongMaterial({ color: 0x222630, emissive: 0x101217, specular: 0x666f80, shininess: 30, side: THREE.DoubleSide }),
-        left: new THREE.MeshPhongMaterial({ color: 0x1e88e5, emissive: 0x0d47a1, specular: 0x90caf9, shininess: 50, side: THREE.DoubleSide }),
-        right: new THREE.MeshPhongMaterial({ color: 0xe53935, emissive: 0xb71c1c, specular: 0xffcdd2, shininess: 50, side: THREE.DoubleSide }),
-        highlight: new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide })
-      };
+  <div class="button-row">
+    <button type="button" class="btn" id="btnPerceiveCw">↻ 時計回り</button>
+    <button type="button" class="btn" id="btnPerceiveCcw">↺ 反時計回り</button>
+    <button type="button" class="btn" id="toggleGuidesBtn">ガイド非表示</button>
+  </div>
+</section>
+
+<div class="fatal-error" id="fatalError" role="alert"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const fatalErrorEl = document.getElementById('fatalError');
+  function showFatalError(msg) {
+    fatalErrorEl.textContent = msg;
+    fatalErrorEl.style.display = 'flex';
+  }
+
+  if (typeof THREE === 'undefined') {
+    showFatalError('3Dレンダリングライブラリ (Three.js) の読み込みに失敗しました。ネットワーク接続を確認して再読み込みしてください。');
+    return;
+  }
+
+  // =========================================================================
+  // 1. プロシージャルテクスチャ生成（表面の微細質感 & ソフト接地影）
+  // =========================================================================
+  function createMicroGrainTexture() {
+    const size = 256;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    const img = ctx.createImageData(size, size);
+    const data = img.data;
+    // 決定論的疑似乱数で再現性のある微細グレインを生成
+    let seed = 1337;
+    const rand = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+    for (let i = 0; i < data.length; i += 4) {
+      const v = Math.floor(118 + rand() * 24);
+      data[i] = v;
+      data[i + 1] = v;
+      data[i + 2] = v;
+      data[i + 3] = 255;
     }
+    ctx.putImageData(img, 0, 0);
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(3, 3);
+    return tex;
+  }
 
-    // -------------------------------------------------------------
-    // 各錯視モデルのジオメトリ構築（8バリエーション）
-    // -------------------------------------------------------------
-    const ModelBuilders = {
-      
-      // 1. ダンサー（有機的曲面）
-      dancer: (mats) => {
-        const g = new THREE.Group();
-        const makeLathe = (pts, mat) => new THREE.Mesh(new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(p[0],p[1])), 24), mat);
-        // 頭・体
-        const head = new THREE.Mesh(new THREE.SphereGeometry(3.6, 16, 16), mats.base);
-        head.position.set(0, 31, 0); head.scale.set(0.9, 1.2, 1.0); g.add(head);
-        g.add(makeLathe([[0,25.4], [3.6,24.5], [4.2,22.8], [3.7,21], [2.7,18.2], [4.3,13], [3.8,10.5], [0,10]], mats.base));
-        // 脚
-        const lLeg = makeLathe([[0,10.5], [2.4,9.5], [1.8,2.5], [1.5,0], [1.8,-4], [0.8,-12], [0,-18]], mats.left);
-        lLeg.position.x = -1.5; g.add(lLeg);
-        const rLegGroup = new THREE.Group();
-        rLegGroup.add(makeLathe([[0,0], [2.4,-1], [1.5,-11.5]], mats.right));
-        const rCalf = makeLathe([[0,0], [1.7,-4], [0.7,-15], [0,-18.5]], mats.right);
-        rCalf.position.y = -11.5; rCalf.rotation.z = -0.2; rLegGroup.add(rCalf);
-        rLegGroup.position.set(2, 10.5, 0.5); rLegGroup.rotation.set(0, 0.3, -1.3); g.add(rLegGroup);
-        // 腕（簡略化）
-        const armGeo = new THREE.CylinderGeometry(1, 0.6, 14);
-        const lArm = new THREE.Mesh(armGeo, mats.left); lArm.position.set(-6, 18, -2); lArm.rotation.z = 0.6; g.add(lArm);
-        const rArm = new THREE.Mesh(armGeo, mats.right); rArm.position.set(6, 18, 4); rArm.rotation.z = -0.6; g.add(rArm);
-        g.position.y = -6; return g;
-      },
+  function createSoftShadowTexture(isCenter) {
+    const size = 256;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    const grad = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+    if (isCenter) {
+      grad.addColorStop(0.0, 'rgba(20, 26, 36, 0.42)');
+      grad.addColorStop(0.42, 'rgba(35, 44, 58, 0.22)');
+      grad.addColorStop(0.75, 'rgba(45, 56, 72, 0.06)');
+      grad.addColorStop(1.0, 'rgba(45, 56, 72, 0.0)');
+    } else {
+      grad.addColorStop(0.0, 'rgba(0, 0, 0, 0.68)');
+      grad.addColorStop(0.45, 'rgba(0, 0, 0, 0.34)');
+      grad.addColorStop(0.8, 'rgba(0, 0, 0, 0.08)');
+      grad.addColorStop(1.0, 'rgba(0, 0, 0, 0.0)');
+    }
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, size, size);
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
 
-      // 2. 椅子（ネッカー立体構造）
-      chair: (mats) => {
-        const g = new THREE.Group();
-        const addBox = (w,h,d, mat, x,y,z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat); m.position.set(x,y,z); g.add(m); return m; };
-        addBox(18, 1.8, 18, mats.right, 0, 0, 0); // 座面
-        [[-7.5, -7.5], [7.5, -7.5], [-7.5, 7.5], [7.5, 7.5]].forEach(p => addBox(1.5, 18, 1.5, mats.base, p[0], -9, p[1])); // 脚
-        addBox(1.5, 22, 1.5, mats.base, -7.5, 11, -7.5); addBox(1.5, 22, 1.5, mats.base, 7.5, 11, -7.5); // 背もたれ柱
-        addBox(16, 6, 1.5, mats.left, 0, 18, -7.5); // 背もたれ板
-        g.position.y = -2; return g;
-      },
+  const sharedGrainTex = createMicroGrainTexture();
+  const centerShadowTex = createSoftShadowTexture(true);
+  const guideShadowTex = createSoftShadowTexture(false);
 
-      // 3. DNA（3D二重らせん）
-      dna: (mats) => {
-        const g = new THREE.Group();
-        const path1=[], path2=[];
-        for(let i=0; i<=40; i++) {
-          let t = (i/40) * Math.PI * 4;
-          path1.push(new THREE.Vector3(Math.cos(t)*8, i - 20, Math.sin(t)*8));
-          path2.push(new THREE.Vector3(Math.cos(t+Math.PI)*8, i - 20, Math.sin(t+Math.PI)*8));
-        }
-        g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(path1), 64, 1.5, 8, false), mats.left));
-        g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(path2), 64, 1.5, 8, false), mats.right));
-        for(let i=2; i<40; i+=4) {
-          const rung = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 16), mats.base);
-          rung.position.y = i - 20;
-          let t = (i/40) * Math.PI * 4;
-          rung.rotation.y = -t; rung.rotation.z = Math.PI/2; g.add(rung);
-        }
-        return g;
-      },
+  // =========================================================================
+  // 2. プロシージャル・スタジオ環境マップ生成（PMREMによるフォトリアル反射）
+  // =========================================================================
+  function createStudioEnvironment(renderer) {
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    pmrem.compileEquirectangularShader();
 
-      // 4. 連結リング（トーラス）
-      rings: (mats) => {
-        const g = new THREE.Group();
-        const r1 = new THREE.Mesh(new THREE.TorusGeometry(10, 2, 16, 64), mats.left);
-        r1.position.x = -4.5; r1.rotation.y = Math.PI/4; g.add(r1);
-        const r2 = new THREE.Mesh(new THREE.TorusGeometry(10, 2, 16, 64), mats.right);
-        r2.position.x = 4.5; r2.rotation.x = Math.PI/2; r2.rotation.y = -Math.PI/4; g.add(r2);
-        return g;
-      },
+    const envScene = new THREE.Scene();
+    envScene.background = new THREE.Color(0x0c1018);
 
-      // 5. 螺旋階段（エッシャー）
-      stairs: (mats) => {
-        const g = new THREE.Group();
-        for(let i=0; i<20; i++) {
-          const step = new THREE.Mesh(new THREE.BoxGeometry(8, 1.5, 4), i%2===0 ? mats.left : mats.right);
-          let angle = i * 0.35;
-          step.position.set(Math.cos(angle)*7, i*1.2 - 12, Math.sin(angle)*7);
-          step.rotation.y = -angle;
-          g.add(step);
-        }
-        return g;
-      },
-
-      // 6. 走る馬（静的ギャロップポーズの回転）
-      horse: (mats) => {
-        const g = new THREE.Group();
-        const addBox = (w,h,d, mat, x,y,z, rx=0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat); m.position.set(x,y,z); m.rotation.x=rx; g.add(m); return m; };
-        addBox(4, 5, 18, mats.base, 0, 0, 0); // 胴体
-        addBox(3, 8, 4, mats.left, 0, 5, 8, Math.PI/4); // 首
-        addBox(3, 3, 6, mats.right, 0, 8, 11, Math.PI/8); // 頭
-        // 脚（前方に伸ばす・後方に伸ばす）
-        [[-2,2], [2,2]].forEach(x => addBox(1.5, 12, 2, mats.left, x[0], -6, 7, -Math.PI/4)); // 前脚
-        [[-2,-2], [2,-2]].forEach(x => addBox(1.5, 12, 2, mats.right, x[0], -6, -7, Math.PI/4)); // 後脚
-        return g;
-      },
-
-      // 7. ヒューマンフラッグ（Y軸回転のポールダンス）
-      gymnast: (mats) => {
-        const g = new THREE.Group();
-        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 40), mats.highlight); g.add(pole);
-        const body = new THREE.Mesh(new THREE.CapsuleGeometry(2.5, 10), mats.base);
-        body.position.set(10, 0, 0); body.rotation.z = Math.PI/2; g.add(body);
-        const head = new THREE.Mesh(new THREE.SphereGeometry(2.5), mats.left); head.position.set(18, 0, 0); g.add(head);
-        const arms = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 10), mats.right);
-        arms.position.set(5, 0, 0); arms.rotation.z = Math.PI/2; g.add(arms);
-        const legs = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 14), mats.left);
-        legs.position.set(-2, 0, 0); legs.rotation.z = Math.PI/2; g.add(legs);
-        return g;
-      },
-
-      // 8. 3枚プロペラ（風車）
-      windmill: (mats) => {
-        const g = new THREE.Group();
-        const hub = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 4, 16), mats.base);
-        hub.rotation.x = Math.PI/2; g.add(hub);
-        for(let i=0; i<3; i++) {
-          const blade = new THREE.Mesh(new THREE.BoxGeometry(3, 20, 0.6), i===0 ? mats.left : mats.right);
-          blade.position.y = 12; blade.rotation.y = 0.35; // ひねり
-          const pivot = new THREE.Group(); pivot.rotation.z = i * (Math.PI*2/3);
-          pivot.add(blade); hub.add(pivot);
-        }
-        g.rotation.x = Math.PI/12; // 少し上を向かせる
-        return g;
-      }
+    // 仮想スタジオのソフトボックス照明パネル群
+    const addLightPanel = (w, h, color, intensity, pos, target) => {
+      const geo = new THREE.PlaneGeometry(w, h);
+      const mat = new THREE.MeshBasicMaterial({
+        color: new THREE.Color(color).multiplyScalar(intensity),
+        side: THREE.DoubleSide
+      });
+      const panel = new THREE.Mesh(geo, mat);
+      panel.position.set(pos[0], pos[1], pos[2]);
+      panel.lookAt(target[0], target[1], target[2]);
+      envScene.add(panel);
     };
 
-    // -------------------------------------------------------------
-    // ビューポート初期化
-    // -------------------------------------------------------------
-    const frustumSize = 56;
-    function createViewer(containerId, mode) {
-      const container = document.getElementById(containerId);
-      const scene = new THREE.Scene();
-      const camera = new THREE.OrthographicCamera(-frustumSize/2, frustumSize/2, frustumSize/2, -frustumSize/2, 1, 1000);
-      camera.position.set(0, 0, 100);
-      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-      renderer.setSize(container.clientWidth, container.clientHeight);
-      container.appendChild(renderer.domElement);
+    // キー・ソフトボックス（暖色寄り白）
+    addLightPanel(18, 14, 0xfff6ea, 3.2, [16, 18, 16], [0, 0, 0]);
+    // クール・フィルパネル（青白）
+    addLightPanel(16, 20, 0x8cc2ff, 2.0, [-18, 6, 12], [0, 0, 0]);
+    // 頭上トップディフューザー
+    addLightPanel(22, 22, 0xe8f0ff, 1.5, [0, 22, 0], [0, 0, 0]);
+    // 輪郭を際立たせるバックリムパネル
+    addLightPanel(20, 12, 0xffd7b0, 2.4, [4, 8, -20], [0, 0, 0]);
+    // 床からの微弱なバウンス光
+    addLightPanel(28, 28, 0x263248, 0.7, [0, -18, 0], [0, 0, 0]);
 
-      const light = new THREE.DirectionalLight(0xffffff, 1.5);
-      light.position.set(20, 30, 80); scene.add(light);
-      scene.add(new THREE.AmbientLight(0x404552, 0.8));
+    const rt = pmrem.fromScene(envScene, 0.04);
+    envScene.traverse((obj) => {
+      if (obj.isMesh) {
+        obj.geometry.dispose();
+        obj.material.dispose();
+      }
+    });
+    pmrem.dispose();
+    return rt;
+  }
 
-      return { container, scene, camera, renderer, mode, mats: getMaterials(mode) };
+  // =========================================================================
+  // 3. PBRマテリアル生成ファクトリ（中央は奥行アシスト連動で0%時完全シルエット）
+  // =========================================================================
+  const PALETTE = {
+    base: 0x3b4456,      // グラファイト・チタニウム
+    left: 0x2578e6,      // サファイア・メタリックブルー
+    right: 0xd9383a,     // クリムゾン・アルマイト
+    accent: 0xc9a36a     // シャンパンゴールド（細部ディテール）
+  };
+
+  function createMaterials(mode) {
+    const isCenter = mode === 'center';
+    const makePBR = (hex, metalness, roughness, clearcoat) => {
+      const mat = new THREE.MeshPhysicalMaterial({
+        color: isCenter ? new THREE.Color(0x000000) : new THREE.Color(hex),
+        emissive: isCenter ? new THREE.Color(0x050608) : new THREE.Color(0x000000),
+        metalness,
+        roughness,
+        clearcoat,
+        clearcoatRoughness: 0.22,
+        bumpMap: sharedGrainTex,
+        bumpScale: 0.035,
+        roughnessMap: sharedGrainTex,
+        envMapIntensity: isCenter ? 0.0 : 1.25
+      });
+      mat.userData.targetColor = new THREE.Color(hex);
+      mat.userData.targetEmissive = new THREE.Color(hex).multiplyScalar(0.06);
+      return mat;
+    };
+
+    const mats = {
+      base: makePBR(PALETTE.base, 0.28, 0.42, 0.35),
+      left: makePBR(PALETTE.left, 0.32, 0.34, 0.48),
+      right: makePBR(PALETTE.right, 0.32, 0.34, 0.48),
+      accent: makePBR(PALETTE.accent, 0.65, 0.28, 0.55),
+      // 回転対称ソフト接地影（錯視を壊さずリアリティを演出）
+      shadow: new THREE.MeshBasicMaterial({
+        map: isCenter ? centerShadowTex : guideShadowTex,
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      })
+    };
+
+    // 薄肉メッシュ（スカート等）用に両面版も用意
+    mats.baseDouble = mats.base.clone();
+    mats.baseDouble.side = THREE.DoubleSide;
+    mats.baseDouble.userData.targetColor = mats.base.userData.targetColor.clone();
+    mats.baseDouble.userData.targetEmissive = mats.base.userData.targetEmissive.clone();
+
+    return mats;
+  }
+
+  // =========================================================================
+  // 4. 高精細ジオメトリ構築ユーティリティ（並列輸送可変チューブ & 正確な鏡像化）
+  // =========================================================================
+  function v3(p) {
+    return new THREE.Vector3(p[0], p[1], p[2]);
+  }
+
+  /**
+   * 並列輸送フレーム（Bishop Frame）を用いた可変楕円断面チューブ
+   * 直線部でもねじれず、関節や筋肉の有機的な起伏をシームレスに造形する
+   */
+  function createTaperedTube(points, radiusFn, tubularSegs = 28, radialSegs = 16, capEnds = true) {
+    const curve = new THREE.CatmullRomCurve3(points.map(v3));
+    const centers = [];
+    const tangents = [];
+    for (let i = 0; i <= tubularSegs; i++) {
+      const t = i / tubularSegs;
+      centers.push(curve.getPointAt(t));
+      tangents.push(curve.getTangentAt(t).normalize());
     }
 
-    const viewers = [
+    // 初期法線フレームの安定選択
+    const normals = new Array(tubularSegs + 1);
+    const binormals = new Array(tubularSegs + 1);
+    const upCandidate = Math.abs(tangents[0].y) > 0.92
+      ? new THREE.Vector3(1, 0, 0)
+      : new THREE.Vector3(0, 1, 0);
+    normals[0] = new THREE.Vector3().crossVectors(tangents[0], upCandidate).normalize();
+    binormals[0] = new THREE.Vector3().crossVectors(tangents[0], normals[0]).normalize();
+
+    const rotAxis = new THREE.Vector3();
+    for (let i = 1; i <= tubularSegs; i++) {
+      rotAxis.crossVectors(tangents[i - 1], tangents[i]);
+      const sinLen = rotAxis.length();
+      if (sinLen > 1e-6) {
+        rotAxis.divideScalar(sinLen);
+        const dot = Math.max(-1, Math.min(1, tangents[i - 1].dot(tangents[i])));
+        const angle = Math.acos(dot);
+        normals[i] = normals[i - 1].clone().applyAxisAngle(rotAxis, angle).normalize();
+      } else {
+        normals[i] = normals[i - 1].clone();
+      }
+      // 直交性を再保証
+      normals[i].addScaledVector(tangents[i], -normals[i].dot(tangents[i])).normalize();
+      binormals[i] = new THREE.Vector3().crossVectors(tangents[i], normals[i]).normalize();
+    }
+
+    const positions = [];
+    const uvs = [];
+    const indices = [];
+    const ringStride = radialSegs + 1;
+
+    for (let i = 0; i <= tubularSegs; i++) {
+      const t = i / tubularSegs;
+      const rVal = radiusFn(t);
+      const rx = Array.isArray(rVal) ? rVal[0] : rVal;
+      const ry = Array.isArray(rVal) ? rVal[1] : rVal;
+      const c = centers[i];
+      const n = normals[i];
+      const b = binormals[i];
+
+      for (let j = 0; j <= radialSegs; j++) {
+        const u = j / radialSegs;
+        const theta = u * Math.PI * 2;
+        const cosT = Math.cos(theta) * rx;
+        const sinT = Math.sin(theta) * ry;
+        positions.push(
+          c.x + n.x * cosT + b.x * sinT,
+          c.y + n.y * cosT + b.y * sinT,
+          c.z + n.z * cosT + b.z * sinT
+        );
+        uvs.push(u, t);
+      }
+    }
+
+    for (let i = 0; i < tubularSegs; i++) {
+      for (let j = 0; j < radialSegs; j++) {
+        const a = i * ringStride + j;
+        const b = (i + 1) * ringStride + j;
+        const c = (i + 1) * ringStride + (j + 1);
+        const d = i * ringStride + (j + 1);
+        indices.push(a, d, b);
+        indices.push(b, d, c);
+      }
+    }
+
+    if (capEnds) {
+      // 始端半球キャップ（4リング）
+      const addCap = (isStart) => {
+        const idxEnd = isStart ? 0 : tubularSegs;
+        const c = centers[idxEnd];
+        const tDir = tangents[idxEnd].clone().multiplyScalar(isStart ? -1 : 1);
+        const n = normals[idxEnd];
+        const b = binormals[idxEnd];
+        const rVal = radiusFn(isStart ? 0 : 1);
+        const rx = Array.isArray(rVal) ? rVal[0] : rVal;
+        const ry = Array.isArray(rVal) ? rVal[1] : rVal;
+        const rMean = (rx + ry) * 0.5;
+
+        const capRings = 4;
+        const startVertex = positions.length / 3;
+        for (let k = 0; k <= capRings; k++) {
+          const phi = (k / capRings) * (Math.PI / 2);
+          const scale = Math.cos(phi);
+          const ext = Math.sin(phi) * rMean * 0.85;
+          for (let j = 0; j <= radialSegs; j++) {
+            const theta = (j / radialSegs) * Math.PI * 2;
+            const cosT = Math.cos(theta) * rx * scale;
+            const sinT = Math.sin(theta) * ry * scale;
+            positions.push(
+              c.x + n.x * cosT + b.x * sinT + tDir.x * ext,
+              c.y + n.y * cosT + b.y * sinT + tDir.y * ext,
+              c.z + n.z * cosT + b.z * sinT + tDir.z * ext
+            );
+            uvs.push(j / radialSegs, isStart ? 0 : 1);
+          }
+        }
+        for (let k = 0; k < capRings; k++) {
+          for (let j = 0; j < radialSegs; j++) {
+            const a = startVertex + k * ringStride + j;
+            const bb = startVertex + (k + 1) * ringStride + j;
+            const cc = startVertex + (k + 1) * ringStride + (j + 1);
+            const d = startVertex + k * ringStride + (j + 1);
+            if (isStart) {
+              indices.push(a, bb, d);
+              indices.push(bb, cc, d);
+            } else {
+              indices.push(a, d, bb);
+              indices.push(bb, d, cc);
+            }
+          }
+        }
+      };
+      addCap(true);
+      addCap(false);
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  function addMesh(parent, geo, mat, pos, rot, scale) {
+    const mesh = new THREE.Mesh(geo, mat);
+    if (pos) mesh.position.set(pos[0], pos[1], pos[2]);
+    if (rot) mesh.rotation.set(rot[0], rot[1], rot[2]);
+    if (scale) mesh.scale.set(scale[0], scale[1], scale[2]);
+    parent.add(mesh);
+    return mesh;
+  }
+
+  /**
+   * モデルの全メッシュをZ軸反転しつつ、三角形の巻き順を反転・法線再計算することで
+   * 負のスケールを使わずにPBRシェーディングの正確さとシルエット一致を完全保証する
+   */
+  function mirrorGroupAlongZ(sourceGroup) {
+    sourceGroup.updateMatrixWorld(true);
+    const mirroredRoot = new THREE.Group();
+    const rootInv = new THREE.Matrix4().copy(sourceGroup.matrixWorld).invert();
+    const relMatrix = new THREE.Matrix4();
+
+    sourceGroup.traverse((obj) => {
+      if (!obj.isMesh || !obj.geometry) return;
+      relMatrix.multiplyMatrices(rootInv, obj.matrixWorld);
+
+      const geo = obj.geometry.clone();
+      geo.applyMatrix4(relMatrix);
+
+      const posAttr = geo.attributes.position;
+      for (let i = 0; i < posAttr.count; i++) {
+        posAttr.setZ(i, -posAttr.getZ(i));
+      }
+      posAttr.needsUpdate = true;
+
+      if (geo.index) {
+        const idx = geo.index.array;
+        for (let i = 0; i < idx.length; i += 3) {
+          const tmp = idx[i + 1];
+          idx[i + 1] = idx[i + 2];
+          idx[i + 2] = tmp;
+        }
+        geo.index.needsUpdate = true;
+      } else {
+        const swapAttr = (attr) => {
+          if (!attr) return;
+          const itemSize = attr.itemSize;
+          const arr = attr.array;
+          for (let i = 0; i < attr.count; i += 3) {
+            const b = (i + 1) * itemSize;
+            const c = (i + 2) * itemSize;
+            for (let k = 0; k < itemSize; k++) {
+              const tmp = arr[b + k];
+              arr[b + k] = arr[c + k];
+              arr[c + k] = tmp;
+            }
+          }
+          attr.needsUpdate = true;
+        };
+        swapAttr(geo.attributes.position);
+        swapAttr(geo.attributes.uv);
+      }
+
+      geo.computeVertexNormals();
+      const mesh = new THREE.Mesh(geo, obj.material);
+      mesh.userData.isShadow = Boolean(obj.userData.isShadow);
+      mirroredRoot.add(mesh);
+    });
+
+    return mirroredRoot;
+  }
+
+  /**
+   * バウンディング計算（床影を除いた本体のY軸回転包絡円柱と中心Yを取得）
+   */
+  function computeModelMetrics(group) {
+    group.updateMatrixWorld(true);
+    let minY = Infinity;
+    let maxY = -Infinity;
+    let maxR = 0;
+    const v = new THREE.Vector3();
+
+    group.traverse((obj) => {
+      if (!obj.isMesh || obj.userData.isShadow) return;
+      const pos = obj.geometry.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(pos, i).applyMatrix4(obj.matrixWorld);
+        if (v.y < minY) minY = v.y;
+        if (v.y > maxY) maxY = v.y;
+        const r = Math.hypot(v.x, v.z);
+        if (r > maxR) maxR = r;
+      }
+    });
+
+    if (!isFinite(minY)) {
+      return { centerY: 0, halfHeight: 15, maxRadius: 15 };
+    }
+    return {
+      centerY: (minY + maxY) * 0.5,
+      halfHeight: (maxY - minY) * 0.5,
+      maxRadius: Math.max(maxR, 1)
+    };
+  }
+
+  function addGroundShadow(parent, radius, yPos, mat) {
+    const disc = new THREE.Mesh(new THREE.PlaneGeometry(radius * 2, radius * 2), mat);
+    disc.rotation.x = -Math.PI / 2;
+    disc.position.set(0, yPos, 0);
+    disc.userData.isShadow = true;
+    parent.add(disc);
+  }
+
+  // =========================================================================
+  // 5. 高精細8モデルビルダー（解剖学＆工業デザイン基準）
+  // =========================================================================
+  const ModelBuilders = {
+    // 1. バレリーナ（解剖学的S字胴体・波打つプリーツスカート・連続筋骨格四肢）
+    dancer: (mats) => {
+      const g = new THREE.Group();
+
+      // 胴体：楕円断面＋背骨の自然なS字カーブを反映した解剖学サーフェス
+      const torsoProfile = [
+        { y: -0.6, rx: 1.9, rz: 1.5, oz: 0.0 },
+        { y: 0.6,  rx: 3.4, rz: 2.5, oz: -0.2 }, // ヒップ下
+        { y: 2.1,  rx: 3.85, rz: 2.85, oz: -0.45 }, // ヒップ頂点
+        { y: 3.8,  rx: 3.25, rz: 2.25, oz: -0.15 }, // 下腹部
+        { y: 5.8,  rx: 2.55, rz: 1.88, oz: 0.12 },  // ウエストくびれ
+        { y: 8.1,  rx: 3.15, rz: 2.3, oz: 0.25 },   // 肋骨下
+        { y: 10.6, rx: 3.65, rz: 2.95, oz: 0.55 },  // バストライン
+        { y: 12.6, rx: 3.8, rz: 2.25, oz: 0.15 },   // 鎖骨・肩幅
+        { y: 14.1, rx: 1.55, rz: 1.4, oz: 0.05 },   // 首付け根
+        { y: 16.5, rx: 1.15, rz: 1.15, oz: 0.15 }   // 首上端
+      ];
+
+      const torsoSegR = 36;
+      const tPos = [];
+      const tUvs = [];
+      const tIdx = [];
+      for (let i = 0; i < torsoProfile.length; i++) {
+        const p = torsoProfile[i];
+        const vCoord = i / (torsoProfile.length - 1);
+        for (let j = 0; j <= torsoSegR; j++) {
+          const u = j / torsoSegR;
+          const th = u * Math.PI * 2;
+          let x = Math.cos(th) * p.rx;
+          let z = Math.sin(th) * p.rz + p.oz;
+          // バスト付近の自然な前面造形
+          if (p.y > 8.5 && p.y < 12.3 && Math.sin(th) > 0.1) {
+            const bustWeight = Math.sin(((p.y - 8.5) / 3.8) * Math.PI);
+            const twin = Math.pow(Math.sin(th), 1.6) * (0.72 + 0.28 * Math.cos(th * 2));
+            z += bustWeight * twin * 0.95;
+          }
+          tPos.push(x, p.y, z);
+          tUvs.push(u, vCoord);
+        }
+      }
+      const stride = torsoSegR + 1;
+      for (let i = 0; i < torsoProfile.length - 1; i++) {
+        for (let j = 0; j < torsoSegR; j++) {
+          const a = i * stride + j;
+          const b = (i + 1) * stride + j;
+          const c = (i + 1) * stride + (j + 1);
+          const d = i * stride + (j + 1);
+          tIdx.push(a, b, d);
+          tIdx.push(b, c, d);
+        }
+      }
+      const torsoGeo = new THREE.BufferGeometry();
+      torsoGeo.setAttribute('position', new THREE.Float32BufferAttribute(tPos, 3));
+      torsoGeo.setAttribute('uv', new THREE.Float32BufferAttribute(tUvs, 2));
+      torsoGeo.setIndex(tIdx);
+      torsoGeo.computeVertexNormals();
+      addMesh(g, torsoGeo, mats.base);
+
+      // 波打つプリーツ付きフレアスカート（回転時に優美な揺らぎシルエットを生む）
+      const skRings = 12;
+      const skSegs = 64;
+      const sPos = [];
+      const sUvs = [];
+      const sIdx = [];
+      for (let i = 0; i <= skRings; i++) {
+        const t = i / skRings;
+        const y = 5.6 - t * 6.9;
+        const rBase = 2.7 + Math.pow(t, 1.15) * 4.8;
+        const waveAmp = Math.pow(t, 1.5) * 0.62;
+        for (let j = 0; j <= skSegs; j++) {
+          const u = j / skSegs;
+          const th = u * Math.PI * 2;
+          const pleat = Math.sin(th * 9 + t * 1.4) * waveAmp;
+          const r = rBase + pleat;
+          const yWave = y + Math.cos(th * 9) * waveAmp * 0.28;
+          sPos.push(Math.cos(th) * r, yWave, Math.sin(th) * r * 0.88 - 0.15);
+          sUvs.push(u, t);
+        }
+      }
+      const sStride = skSegs + 1;
+      for (let i = 0; i < skRings; i++) {
+        for (let j = 0; j < skSegs; j++) {
+          const a = i * sStride + j;
+          const b = (i + 1) * sStride + j;
+          const c = (i + 1) * sStride + (j + 1);
+          const d = i * sStride + (j + 1);
+          sIdx.push(a, d, b);
+          sIdx.push(b, d, c);
+        }
+      }
+      const skirtGeo = new THREE.BufferGeometry();
+      skirtGeo.setAttribute('position', new THREE.Float32BufferAttribute(sPos, 3));
+      skirtGeo.setAttribute('uv', new THREE.Float32BufferAttribute(sUvs, 2));
+      skirtGeo.setIndex(sIdx);
+      skirtGeo.computeVertexNormals();
+      addMesh(g, skirtGeo, mats.baseDouble);
+
+      // 頭部：頭蓋＋顎＋鼻筋＋高めのシニヨン（お団子ヘア）
+      const headGroup = new THREE.Group();
+      headGroup.position.set(0, 18.8, 0.35);
+      headGroup.rotation.x = -0.06;
+      addMesh(headGroup, new THREE.SphereGeometry(2.35, 28, 22), mats.base, [0, 0.35, -0.15], null, [0.92, 1.08, 1.0]);
+      addMesh(headGroup, new THREE.SphereGeometry(1.75, 22, 18), mats.base, [0, -0.75, 0.45], null, [0.82, 1.05, 0.9]);
+      addMesh(headGroup, new THREE.ConeGeometry(0.45, 1.15, 12), mats.base, [0, -0.15, 2.25], [Math.PI * 0.42, 0, 0]);
+      // ポニーテール/シニヨン＋リボンアクセント
+      addMesh(headGroup, new THREE.SphereGeometry(1.38, 22, 18), mats.base, [0, 1.85, -2.15], null, [0.95, 0.92, 1.08]);
+      addMesh(headGroup, new THREE.TorusGeometry(0.95, 0.22, 12, 24), mats.accent, [0, 1.55, -1.7], [0.7, 0, 0]);
+      g.add(headGroup);
+
+      // 解剖学的な脚の太さプロファイル（大腿→膝→ふくらはぎ→足首→ポワントつま先）
+      const legRadiusFn = (t) => {
+        if (t < 0.44) {
+          const k = t / 0.44;
+          return 2.05 * (1 - 0.36 * k) + Math.sin(k * Math.PI) * 0.16;
+        }
+        if (t < 0.84) {
+          const k = (t - 0.44) / 0.40;
+          const calf = Math.sin(Math.pow(k, 0.72) * Math.PI) * 0.42;
+          return 1.32 * (1 - 0.46 * k) + calf;
+        }
+        const k = (t - 0.84) / 0.16;
+        return Math.max(0.24, 0.74 * (1 - 0.65 * k) + Math.sin(k * Math.PI) * 0.14);
+      };
+
+      // 軸足（左）：わずかに反りを持たせた美しい立ち姿とポワント
+      const standLegGeo = createTaperedTube([
+        [-1.35, 1.5, 0.1],
+        [-1.45, -3.2, 0.35],
+        [-1.55, -7.8, 0.2],
+        [-1.65, -12.4, -0.1],
+        [-1.6, -16.8, 0.25],
+        [-1.55, -20.8, 1.15]
+      ], legRadiusFn, 36, 18, true);
+      addMesh(g, standLegGeo, mats.left);
+
+      // 上げ脚（右）：アラベスク調に大きく横後ろへ優雅に伸展
+      const raisedLegGeo = createTaperedTube([
+        [1.45, 1.5, -0.15],
+        [5.8, 2.3, -0.8],
+        [10.6, 3.1, -1.35],
+        [15.4, 4.1, -1.8],
+        [19.5, 5.1, -2.1],
+        [23.2, 5.8, -2.3]
+      ], legRadiusFn, 36, 18, true);
+      addMesh(g, raisedLegGeo, mats.right);
+
+      // 腕の太さプロファイル（肩→上腕→肘→前腕→手首→指先）
+      const armRadiusFn = (t) => {
+        if (t < 0.82) {
+          return 1.12 * (1 - 0.45 * (t / 0.82)) + Math.sin(t * Math.PI * 2.2) * 0.06;
+        }
+        const k = (t - 0.82) / 0.18;
+        return [0.68 * (1 - 0.68 * k), 0.32 * (1 - 0.55 * k)];
+      };
+
+      // 左腕：頭上へ優美なアン・オー（En Haut）の弧
+      const leftArmGeo = createTaperedTube([
+        [-3.15, 12.6, 0.1],
+        [-5.7, 15.2, 0.6],
+        [-6.3, 18.8, 1.05],
+        [-4.9, 22.1, 1.4],
+        [-2.3, 24.1, 1.65],
+        [-0.4, 24.7, 1.75]
+      ], armRadiusFn, 34, 16, true);
+      addMesh(g, leftArmGeo, mats.left);
+
+      // 右腕：肩から水平〜やや下へしなやかに伸ばす
+      const rightArmGeo = createTaperedTube([
+        [3.15, 12.6, -0.1],
+        [6.8, 12.1, -0.65],
+        [10.8, 11.1, -1.15],
+        [14.6, 10.4, -1.55],
+        [17.6, 10.5, -1.75],
+        [19.6, 11.0, -1.85]
+      ], armRadiusFn, 34, 16, true);
+      addMesh(g, rightArmGeo, mats.right);
+
+      // 床のソフト接地影（回転対称）
+      addGroundShadow(g, 8.8, -21.2, mats.shadow);
+      return g;
+    },
+
+    // 2. サラブレッド（解剖学的筋肉・首筋・たてがみ・4脚・流れる尾の疾走ポーズ）
+    horse: (mats) => {
+      const g = new THREE.Group();
+
+      // 胴体（胸郭→腹部の引き締まり→力強いトモ／臀部）
+      const bodyGeo = createTaperedTube([
+        [0, 0.8, 9.2],
+        [0, 0.2, 4.8],
+        [0, -0.1, 0.0],
+        [0, 0.6, -5.2],
+        [0, 0.1, -9.8]
+      ], (t) => {
+        if (t < 0.25) return [2.5 + t * 5.2, 3.0 + t * 6.5];
+        if (t < 0.6) return [3.7 - (t - 0.25) * 1.4, 4.5 - (t - 0.25) * 2.2];
+        const k = (t - 0.6) / 0.4;
+        return [3.35 * (1 - 0.28 * k), 3.95 * (1 - 0.3 * k)];
+      }, 32, 22, true);
+      addMesh(g, bodyGeo, mats.base);
+
+      // 首筋（筋肉質なアーチ）
+      const neckGeo = createTaperedTube([
+        [0, 1.8, 7.6],
+        [0, 5.2, 10.6],
+        [0, 8.8, 13.0],
+        [0, 11.2, 14.3]
+      ], (t) => [2.35 * (1 - 0.45 * t), 3.35 * (1 - 0.48 * t)], 24, 18, true);
+      addMesh(g, neckGeo, mats.left);
+
+      // 頭部（額・頬・鼻梁・鼻先）
+      const headGeo = createTaperedTube([
+        [0, 11.5, 13.9],
+        [0, 10.6, 16.0],
+        [0, 9.0, 18.4],
+        [0, 7.8, 20.1]
+      ], (t) => [1.55 * (1 - 0.42 * t), 2.15 * (1 - 0.5 * t)], 18, 16, true);
+      addMesh(g, headGeo, mats.right);
+
+      // ピンと立った両耳
+      [-0.85, 0.85].forEach((ex) => {
+        addMesh(g, new THREE.ConeGeometry(0.45, 2.3, 12), mats.right, [ex, 13.1, 14.2], [0.22, 0, -ex * 0.18]);
+      });
+
+      // 風になびくたてがみ（立体房群）
+      for (let i = 0; i < 6; i++) {
+        const f = i / 5;
+        const mane = createTaperedTube([
+          [0, 4.4 + f * 6.8, 8.4 + f * 5.2],
+          [0, 5.6 + f * 6.8, 6.2 + f * 5.1],
+          [0, 5.1 + f * 6.6, 4.2 + f * 5.0]
+        ], (t) => 0.48 * (1 - 0.72 * t), 12, 10, true);
+        addMesh(g, mane, mats.accent);
+      }
+
+      // 脚の太さプロファイル（上腕/腿→膝→細く引き締まった管→球節→蹄）
+      const horseLegRadius = (t) => {
+        if (t < 0.32) return 1.55 * (1 - 0.48 * (t / 0.32));
+        if (t < 0.78) return 0.78 * (1 - 0.32 * ((t - 0.32) / 0.46));
+        if (t < 0.9) return 0.62; // 球節
+        return 0.78; // 蹄
+      };
+
+      // 前脚（左右で位相をずらした躍動ギャロップ）
+      const frontLeft = createTaperedTube([
+        [-2.2, 0.2, 7.2],
+        [-2.3, -3.5, 9.8],
+        [-2.2, -6.2, 13.8],
+        [-2.1, -8.8, 16.5],
+        [-2.0, -9.8, 17.6]
+      ], horseLegRadius, 28, 14, true);
+      addMesh(g, frontLeft, mats.left);
+
+      const frontRight = createTaperedTube([
+        [2.2, 0.2, 6.8],
+        [2.3, -4.4, 8.2],
+        [2.2, -8.2, 10.6],
+        [2.1, -11.5, 11.4],
+        [2.0, -12.8, 11.9]
+      ], horseLegRadius, 28, 14, true);
+      addMesh(g, frontRight, mats.left);
+
+      // 後脚（力強く地面を蹴り上げる伸展フォーム）
+      const backLeft = createTaperedTube([
+        [-2.3, 0.6, -7.2],
+        [-2.3, -3.6, -10.8],
+        [-2.2, -6.4, -14.8],
+        [-2.1, -10.2, -18.0],
+        [-2.0, -11.4, -19.2]
+      ], horseLegRadius, 28, 14, true);
+      addMesh(g, backLeft, mats.right);
+
+      const backRight = createTaperedTube([
+        [2.3, 0.6, -6.8],
+        [2.3, -4.2, -9.4],
+        [2.2, -8.5, -12.4],
+        [2.1, -12.0, -14.4],
+        [2.0, -13.2, -15.2]
+      ], horseLegRadius, 28, 14, true);
+      addMesh(g, backRight, mats.right);
+
+      // 躍動感あふれる長い尻尾
+      const tailGeo = createTaperedTube([
+        [0, 1.3, -9.8],
+        [0, 2.2, -13.4],
+        [0, 0.8, -17.6],
+        [0, -2.0, -21.2],
+        [0, -4.4, -23.6]
+      ], (t) => 0.95 * Math.sin(Math.min(1, t * 0.85 + 0.15) * Math.PI) + 0.18, 26, 14, true);
+      addMesh(g, tailGeo, mats.accent);
+
+      addGroundShadow(g, 11.5, -14.8, mats.shadow);
+      return g;
+    },
+
+    // 3. デザイナーズチェア（面取り座面・曲面背もたれ・外開きテーパー脚＆貫）
+    chair: (mats) => {
+      const g = new THREE.Group();
+
+      // 角丸エクストルード座面（クッションエッジ）
+      const seatShape = new THREE.Shape();
+      const sw = 8.4, sd = 8.2, sr = 2.0;
+      seatShape.moveTo(-sw + sr, -sd);
+      seatShape.lineTo(sw - sr, -sd);
+      seatShape.quadraticCurveTo(sw, -sd, sw, -sd + sr);
+      seatShape.lineTo(sw, sd - sr);
+      seatShape.quadraticCurveTo(sw, sd, sw - sr, sd);
+      seatShape.lineTo(-sw + sr, sd);
+      seatShape.quadraticCurveTo(-sw, sd, -sw, sd - sr);
+      seatShape.lineTo(-sw, -sd + sr);
+      seatShape.quadraticCurveTo(-sw, -sd, -sw + sr, -sd);
+
+      const seatGeo = new THREE.ExtrudeGeometry(seatShape, {
+        depth: 1.3,
+        bevelEnabled: true,
+        bevelThickness: 0.45,
+        bevelSize: 0.45,
+        bevelSegments: 5
+      });
+      seatGeo.rotateX(Math.PI / 2);
+      seatGeo.translate(0, 0.8, 0);
+      addMesh(g, seatGeo, mats.right);
+
+      // 4本のテーパー丸脚（ミッドセンチュリー風の優雅な外開き）
+      const legCoords = [
+        { top: [-6.6, -0.5, -6.4], bot: [-8.2, -15.8, -7.8] },
+        { top: [6.6, -0.5, -6.4],  bot: [8.2, -15.8, -7.8] },
+        { top: [-6.6, -0.5, 6.4],  bot: [-8.0, -15.8, 7.6] },
+        { top: [6.6, -0.5, 6.4],   bot: [8.0, -15.8, 7.6] }
+      ];
+      legCoords.forEach((lc) => {
+        const legGeo = createTaperedTube([lc.top, lc.bot], (t) => 0.92 * (1 - 0.36 * t), 12, 16, true);
+        addMesh(g, legGeo, mats.base);
+        // 脚先真鍮キャップ
+        const capPos = v3(lc.bot).lerp(v3(lc.top), 0.08);
+        const capGeo = createTaperedTube([capPos.toArray(), lc.bot], () => 0.64, 6, 14, true);
+        addMesh(g, capGeo, mats.accent);
+      });
+
+      // 貫（H型ストレッチャー補強バー）
+      const strutGeoL = createTaperedTube([[-7.5, -9.2, -7.1], [-7.4, -9.2, 7.0]], () => 0.46, 8, 12, true);
+      const strutGeoR = createTaperedTube([[7.5, -9.2, -7.1], [7.4, -9.2, 7.0]], () => 0.46, 8, 12, true);
+      const strutGeoC = createTaperedTube([[-7.4, -9.2, 0.0], [7.4, -9.2, 0.0]], () => 0.48, 8, 12, true);
+      addMesh(g, strutGeoL, mats.base);
+      addMesh(g, strutGeoR, mats.base);
+      addMesh(g, strutGeoC, mats.base);
+
+      // 背もたれ支柱（後方へ優雅に反る2本＋縦スピンドル3本）
+      [-6.6, 6.6].forEach((x) => {
+        const postGeo = createTaperedTube([
+          [x, 0.2, -6.4],
+          [x * 1.03, 8.0, -7.8],
+          [x * 1.07, 16.5, -9.6]
+        ], (t) => 0.86 * (1 - 0.22 * t), 20, 16, true);
+        addMesh(g, postGeo, mats.base);
+      });
+      [-3.1, 0, 3.1].forEach((x) => {
+        const spGeo = createTaperedTube([
+          [x, 0.4, -6.7],
+          [x, 7.4, -8.0],
+          [x, 14.0, -9.4]
+        ], () => 0.36, 14, 12, true);
+        addMesh(g, spGeo, mats.accent);
+      });
+
+      // 人間工学カーブ背もたれ（Y軸方向に湾曲した笠木）
+      const backCurvePts = [];
+      for (let i = 0; i <= 12; i++) {
+        const u = (i / 12) * 2 - 1; // -1..1
+        backCurvePts.push([u * 8.4, 15.6 - u * u * 0.45, -10.1 + u * u * 2.4]);
+      }
+      const backGeo = createTaperedTube(backCurvePts, (t) => {
+        const edge = Math.sin(t * Math.PI);
+        return [2.25 * (0.72 + 0.28 * edge), 0.72];
+      }, 28, 18, true);
+      addMesh(g, backGeo, mats.left);
+
+      addGroundShadow(g, 10.5, -16.2, mats.shadow);
+      return g;
+    },
+
+    // 4. DNA二重らせん（リン酸骨格ノード・塩基対ペア・水素結合リング）
+    dna: (mats) => {
+      const g = new THREE.Group();
+      const turns = 2.0;
+      const height = 38;
+      const radius = 7.4;
+      const steps = 64;
+      const path1 = [];
+      const path2 = [];
+
+      for (let i = 0; i <= steps; i++) {
+        const f = i / steps;
+        const th = f * Math.PI * 2 * turns;
+        const y = (f - 0.5) * height;
+        path1.push([Math.cos(th) * radius, y, Math.sin(th) * radius]);
+        path2.push([Math.cos(th + Math.PI) * radius, y, Math.sin(th + Math.PI) * radius]);
+      }
+
+      addMesh(g, createTaperedTube(path1, () => 1.05, 84, 16, true), mats.left);
+      addMesh(g, createTaperedTube(path2, () => 1.05, 84, 16, true), mats.right);
+
+      // 14組の塩基対（プリン塩基・ピリミジン塩基の非対称ペア＋リン酸球＋中央水素結合）
+      const pairCount = 14;
+      const sphereGeo = new THREE.SphereGeometry(1.42, 16, 14);
+      const bondRingGeo = new THREE.TorusGeometry(0.95, 0.22, 10, 20);
+
+      for (let i = 0; i < pairCount; i++) {
+        const f = (i + 0.5) / pairCount;
+        const th = f * Math.PI * 2 * turns;
+        const y = (f - 0.5) * height;
+        const p1 = new THREE.Vector3(Math.cos(th) * radius, y, Math.sin(th) * radius);
+        const p2 = new THREE.Vector3(Math.cos(th + Math.PI) * radius, y, Math.sin(th + Math.PI) * radius);
+        const mid = new THREE.Vector3().lerpVectors(p1, p2, i % 2 === 0 ? 0.44 : 0.56);
+
+        // リン酸基ノード球
+        addMesh(g, sphereGeo, mats.accent, p1.toArray());
+        addMesh(g, sphereGeo, mats.accent, p2.toArray());
+
+        // 左右それぞれの塩基ロッド
+        const b1 = createTaperedTube([p1.toArray(), mid.toArray()], (t) => 0.62 - t * 0.08, 8, 12, true);
+        const b2 = createTaperedTube([p2.toArray(), mid.toArray()], (t) => 0.62 - t * 0.08, 8, 12, true);
+        addMesh(g, b1, i % 2 === 0 ? mats.left : mats.base);
+        addMesh(g, b2, i % 2 === 0 ? mats.base : mats.right);
+
+        // 中央の水素結合ジョイントリング
+        const ring = addMesh(g, bondRingGeo, mats.accent, mid.toArray());
+        ring.lookAt(p1);
+      }
+
+      addGroundShadow(g, 8.8, -height * 0.5 - 2.6, mats.shadow);
+      return g;
+    },
+
+    // 5. インターロックリング（精密面取り断面・溝入り二重連結トーラス）
+    rings: (mats) => {
+      const g = new THREE.Group();
+
+      const buildPrecisionRing = (mainMat, accentMat) => {
+        const rg = new THREE.Group();
+        addMesh(rg, new THREE.TorusGeometry(10.2, 2.05, 28, 72), mainMat);
+        // 外周・内周の精密ベベル装飾リング
+        addMesh(rg, new THREE.TorusGeometry(12.25, 0.32, 14, 72), accentMat);
+        addMesh(rg, new THREE.TorusGeometry(8.15, 0.32, 14, 72), accentMat);
+        // 12個のリベットピン
+        const rivetGeo = new THREE.SphereGeometry(0.42, 12, 10);
+        for (let i = 0; i < 12; i++) {
+          const a = (i / 12) * Math.PI * 2;
+          addMesh(rg, rivetGeo, accentMat, [Math.cos(a) * 10.2, Math.sin(a) * 10.2, 2.0]);
+          addMesh(rg, rivetGeo, accentMat, [Math.cos(a) * 10.2, Math.sin(a) * 10.2, -2.0]);
+        }
+        return rg;
+      };
+
+      const r1 = buildPrecisionRing(mats.left, mats.accent);
+      r1.position.set(-4.6, 0, 0);
+      r1.rotation.set(0.18, Math.PI / 4, 0);
+      g.add(r1);
+
+      const r2 = buildPrecisionRing(mats.right, mats.accent);
+      r2.position.set(4.6, 0, 0);
+      r2.rotation.set(Math.PI / 2 + 0.18, -Math.PI / 4, 0);
+      g.add(r2);
+
+      addGroundShadow(g, 11.5, -14.8, mats.shadow);
+      return g;
+    },
+
+    // 6. 建築螺旋階段（中心鍛鉄支柱・扇形踏板・バラスター・連続螺旋ハンドレール）
+    stairs: (mats) => {
+      const g = new THREE.Group();
+      const stepCount = 18;
+      const totalH = 30;
+      const innerR = 2.0;
+      const outerR = 12.2;
+      const angleStep = 0.34;
+
+      // 中央コア支柱＋頂部フィニアル飾り＋台座
+      addMesh(g, new THREE.CylinderGeometry(innerR * 0.72, innerR * 0.82, totalH + 6, 28), mats.base, [0, 1.0, 0]);
+      addMesh(g, new THREE.SphereGeometry(2.1, 24, 18), mats.accent, [0, totalH * 0.5 + 4.4, 0]);
+      addMesh(g, new THREE.CylinderGeometry(3.2, 3.6, 1.4, 28), mats.accent, [0, -totalH * 0.5 - 2.0, 0]);
+
+      // 扇形踏板ジオメトリ（ベベル付き）
+      const treadShape = new THREE.Shape();
+      const spread = 0.19;
+      treadShape.moveTo(Math.cos(-spread) * innerR, Math.sin(-spread) * innerR);
+      treadShape.lineTo(Math.cos(-spread) * outerR, Math.sin(-spread) * outerR);
+      treadShape.absarc(0, 0, outerR, -spread, spread, false);
+      treadShape.lineTo(Math.cos(spread) * innerR, Math.sin(spread) * innerR);
+      treadShape.absarc(0, 0, innerR, spread, -spread, true);
+
+      const treadGeo = new THREE.ExtrudeGeometry(treadShape, {
+        depth: 0.9,
+        bevelEnabled: true,
+        bevelThickness: 0.16,
+        bevelSize: 0.14,
+        bevelSegments: 3
+      });
+      treadGeo.rotateX(Math.PI / 2);
+
+      const railPoints = [];
+      const balusterGeo = new THREE.CylinderGeometry(0.24, 0.28, 6.2, 12);
+
+      for (let i = 0; i < stepCount; i++) {
+        const y = -totalH * 0.5 + (i / (stepCount - 1)) * totalH;
+        const ang = i * angleStep;
+
+        const stepPivot = new THREE.Group();
+        stepPivot.position.y = y;
+        stepPivot.rotation.y = -ang;
+        addMesh(stepPivot, treadGeo, i % 2 === 0 ? mats.left : mats.right);
+        g.add(stepPivot);
+
+        // バラスター（手すり子）
+        const bx = Math.cos(ang) * (outerR - 0.8);
+        const bz = Math.sin(ang) * (outerR - 0.8);
+        addMesh(g, balusterGeo, mats.base, [bx, y + 3.1, bz]);
+        railPoints.push([bx, y + 6.2, bz]);
+      }
+
+      // 連続螺旋ハンドレール
+      addMesh(g, createTaperedTube(railPoints, () => 0.48, 72, 14, true), mats.accent);
+      addGroundShadow(g, 13.0, -totalH * 0.5 - 3.2, mats.shadow);
+      return g;
+    },
+
+    // 7. ヒューマンフラッグ（ステンレスポール＋アスリート筋骨格シルエット）
+    gymnast: (mats) => {
+      const g = new THREE.Group();
+
+      // ステンレスポール＆上下フランジベース
+      addMesh(g, new THREE.CylinderGeometry(0.75, 0.75, 42, 24), mats.accent, [0, 0, 0]);
+      addMesh(g, new THREE.CylinderGeometry(3.2, 3.6, 1.2, 28), mats.base, [0, -21.0, 0]);
+      addMesh(g, new THREE.CylinderGeometry(1.6, 1.6, 1.0, 24), mats.base, [0, 21.0, 0]);
+
+      // 水平に伸びるアスリート胴体（肩・広背筋・腹斜筋・骨盤）
+      const torsoGeo = createTaperedTube([
+        [4.8, 0.6, 0],
+        [8.2, 0.5, 0],
+        [11.6, 0.35, 0],
+        [14.8, 0.25, 0],
+        [17.0, 0.2, 0]
+      ], (t) => {
+        if (t < 0.3) return [2.55, 2.05]; // 胸郭・広背筋
+        if (t < 0.72) return [1.95, 1.65]; // 引き締まった腹斜筋
+        return [2.25, 1.85]; // 骨盤
+      }, 24, 18, true);
+      addMesh(g, torsoGeo, mats.base);
+
+      // 頭部（ポール側・腕の上で水平維持）
+      addMesh(g, new THREE.SphereGeometry(2.05, 24, 18), mats.left, [2.6, 2.6, 0], null, [1.05, 0.94, 0.92]);
+      addMesh(g, createTaperedTube([[4.6, 1.1, 0], [3.3, 2.0, 0]], () => 0.85, 8, 12, true), mats.base);
+
+      // ポールを力強く握る両腕（上腕で引き、下腕で押すリアルなフォーム）
+      const topArm = createTaperedTube([
+        [0.0, 6.2, 0.0],
+        [2.6, 4.3, 0.2],
+        [5.4, 2.1, 0.1]
+      ], (t) => 0.85 + t * 0.22, 20, 14, true);
+      const botArm = createTaperedTube([
+        [0.0, -5.8, 0.0],
+        [2.9, -3.5, -0.2],
+        [5.6, -1.1, -0.1]
+      ], (t) => 0.85 + t * 0.22, 20, 14, true);
+      addMesh(g, topArm, mats.right);
+      addMesh(g, botArm, mats.right);
+      // グリップグローブリング
+      addMesh(g, new THREE.TorusGeometry(0.95, 0.35, 12, 20), mats.accent, [0, 6.2, 0], [Math.PI / 2, 0, 0]);
+      addMesh(g, new THREE.TorusGeometry(0.95, 0.35, 12, 20), mats.accent, [0, -5.8, 0], [Math.PI / 2, 0, 0]);
+
+      // 一直線に揃えて伸ばした両脚（スニーカーつま先まで造形）
+      const legRad = (t) => {
+        if (t < 0.45) return 1.48 * (1 - 0.3 * (t / 0.45));
+        if (t < 0.86) return 1.05 * (1 - 0.45 * ((t - 0.45) / 0.41));
+        return [0.65, 0.88]; // 足先
+      };
+      const upperLeg = createTaperedTube([
+        [16.8, 1.25, 0.55],
+        [21.6, 1.45, 0.65],
+        [26.2, 1.55, 0.72],
+        [28.5, 1.9, 0.75]
+      ], legRad, 26, 16, true);
+      const lowerLeg = createTaperedTube([
+        [16.8, -0.85, -0.55],
+        [21.6, -0.75, -0.65],
+        [26.2, -0.65, -0.72],
+        [28.5, -0.3, -0.75]
+      ], legRad, 26, 16, true);
+      addMesh(g, upperLeg, mats.left);
+      addMesh(g, lowerLeg, mats.left);
+
+      addGroundShadow(g, 9.5, -21.8, mats.shadow);
+      return g;
+    },
+
+    // 8. 翼型3枚タービン（流線型スピナー・ナセル・捩れ翼型ブレード＆ウィングレット）
+    windmill: (mats) => {
+      const g = new THREE.Group();
+
+      // 流線型スピナー（ノーズコーン）＋背面ナセル
+      const spinnerPts = [];
+      for (let i = 0; i <= 14; i++) {
+        const t = i / 14;
+        const r = Math.sin(t * Math.PI * 0.5) * 3.1;
+        const y = 4.6 - t * 4.6;
+        spinnerPts.push(new THREE.Vector2(r, y));
+      }
+      spinnerPts.push(new THREE.Vector2(2.7, -5.8));
+      spinnerPts.push(new THREE.Vector2(1.4, -7.2));
+      spinnerPts.push(new THREE.Vector2(0, -7.5));
+      const nacelleGeo = new THREE.LatheGeometry(spinnerPts, 32);
+      nacelleGeo.rotateX(Math.PI / 2);
+      addMesh(g, nacelleGeo, mats.base);
+      addMesh(g, new THREE.TorusGeometry(3.08, 0.25, 14, 36), mats.accent, [0, 0, 0.2]);
+
+      // 捩れ角（ピッチ角）が根元から翼端へ変化する本格エアフォイルブレード
+      const buildTwistedBlade = () => {
+        const spanSegs = 22;
+        const profSegs = 20;
+        const positions = [];
+        const uvs = [];
+        const indices = [];
+
+        for (let i = 0; i <= spanSegs; i++) {
+          const t = i / spanSegs; // 0:根元 .. 1:翼端
+          const y = 2.6 + t * 18.8;
+          const chord = t < 0.14
+            ? 1.1 + (t / 0.14) * 1.9
+            : 3.0 * (1 - 0.68 * ((t - 0.14) / 0.86));
+          const thickness = t < 0.14
+            ? 1.1 - (t / 0.14) * 0.3
+            : Math.max(0.16, 0.8 * (1 - 0.78 * ((t - 0.14) / 0.86)));
+          const twist = 0.58 - t * 0.42; // 根元ほど大きなピッチ角
+          const cosTw = Math.cos(twist);
+          const sinTw = Math.sin(twist);
+          const sweepX = Math.pow(t, 2.2) * 1.1; // わずかな後退角
+
+          for (let j = 0; j <= profSegs; j++) {
+            const u = j / profSegs;
+            const ang = u * Math.PI * 2;
+            // 流線型エアフォイル断面（前縁は丸く、後縁は鋭く）
+            const lx = Math.cos(ang) * chord * 0.5;
+            const taperRear = lx < 0 ? 1.0 + lx / (chord * 0.65) : 1.0;
+            const lz = Math.sin(ang) * thickness * 0.5 * Math.max(0.18, taperRear);
+
+            const rx = lx * cosTw - lz * sinTw + sweepX;
+            const rz = lx * sinTw + lz * cosTw;
+            positions.push(rx, y, rz);
+            uvs.push(u, t);
+          }
+        }
+        const st = profSegs + 1;
+        for (let i = 0; i < spanSegs; i++) {
+          for (let j = 0; j < profSegs; j++) {
+            const a = i * st + j;
+            const b = (i + 1) * st + j;
+            const c = (i + 1) * st + (j + 1);
+            const d = i * st + (j + 1);
+            indices.push(a, d, b);
+            indices.push(b, d, c);
+          }
+        }
+        const bGeo = new THREE.BufferGeometry();
+        bGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        bGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+        bGeo.setIndex(indices);
+        bGeo.computeVertexNormals();
+        return bGeo;
+      };
+
+      const bladeGeo = buildTwistedBlade();
+      for (let i = 0; i < 3; i++) {
+        const pivot = new THREE.Group();
+        pivot.rotation.z = i * ((Math.PI * 2) / 3);
+        addMesh(pivot, bladeGeo, i === 0 ? mats.left : mats.right);
+        // 翼根ピッチベアリングカラー
+        addMesh(pivot, new THREE.CylinderGeometry(1.18, 1.28, 0.9, 18), mats.accent, [0, 2.6, 0]);
+        g.add(pivot);
+      }
+
+      g.rotation.x = Math.PI / 14;
+      addGroundShadow(g, 11.0, -22.2, mats.shadow);
+      return g;
+    }
+  };
+
+  // =========================================================================
+  // 6. 3ビューポート初期化 & ライティング制御
+  // =========================================================================
+  function createViewer(containerId, mode) {
+    const container = document.getElementById(containerId);
+    const scene = new THREE.Scene();
+    const camera = new THREE.OrthographicCamera(-20, 20, 20, -20, 1, 1000);
+    camera.position.set(0, 0, 120);
+
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: true,
+        powerPreference: 'high-performance'
+      });
+    } catch (err) {
+      throw new Error('WebGLコンテキストの作成に失敗しました。端末またはブラウザのWebGL設定を確認してください。');
+    }
+
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.18;
+    container.appendChild(renderer.domElement);
+
+    // WebGLコンテキストロスト耐性
+    renderer.domElement.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+    }, false);
+
+    // スタジオ環境マップ（PBR反射の要）
+    const envRT = createStudioEnvironment(renderer);
+    scene.environment = envRT.texture;
+
+    // 3点スタジオライティング（中央ビューは初期強度0＝完全シルエット保証）
+    const isCenter = mode === 'center';
+    const baseKeyIntensity = 1.85;
+    const baseFillIntensity = 0.72;
+    const baseRimIntensity = 0.95;
+    const baseHemiIntensity = 0.45;
+
+    const keyLight = new THREE.DirectionalLight(0xfff6eb, isCenter ? 0 : baseKeyIntensity);
+    keyLight.position.set(35, 50, 75);
+    scene.add(keyLight);
+
+    const fillLight = new THREE.DirectionalLight(0x9bc4ff, isCenter ? 0 : baseFillIntensity);
+    fillLight.position.set(-45, 12, 45);
+    scene.add(fillLight);
+
+    const rimLight = new THREE.DirectionalLight(0xffd7b0, isCenter ? 0 : baseRimIntensity);
+    rimLight.position.set(10, -22, -55);
+    scene.add(rimLight);
+
+    const hemiLight = new THREE.HemisphereLight(0xdce8ff, 0x1a2232, isCenter ? 0 : baseHemiIntensity);
+    scene.add(hemiLight);
+
+    return {
+      container,
+      scene,
+      camera,
+      renderer,
+      mode,
+      mats: createMaterials(mode),
+      lights: {
+        key: keyLight,
+        fill: fillLight,
+        rim: rimLight,
+        hemi: hemiLight,
+        targets: {
+          key: baseKeyIntensity,
+          fill: baseFillIntensity,
+          rim: baseRimIntensity,
+          hemi: baseHemiIntensity
+        }
+      },
+      rootGroup: null,
+      metrics: { centerY: 0, halfHeight: 15, maxRadius: 15 }
+    };
+  }
+
+  let viewers;
+  try {
+    viewers = [
       createViewer('wrapLeft', 'cw'),
       createViewer('wrapCenter', 'center'),
       createViewer('wrapRight', 'ccw')
     ];
+  } catch (err) {
+    showFatalError(err.message);
+    return;
+  }
 
-    function setupModel(type) {
-      viewers.forEach(v => {
-        if (v.rootGroup) v.scene.remove(v.rootGroup);
-        const group = ModelBuilders[type](v.mats);
-        
-        // ★錯視の心臓部：右側モデルはZ軸反転(奥行反転)
-        if (v.mode === 'ccw') group.scale.z = -1;
-        
-        v.rootGroup = group;
-        v.scene.add(group);
-      });
-      onResize();
-    }
-
-    // リサイズと正射影アスペクト維持
-    function onResize() {
-      viewers.forEach(v => {
-        const w = v.container.clientWidth; const h = v.container.clientHeight;
-        if (w === 0 || h === 0) return;
-        const aspect = w / h;
-        v.camera.left = (-frustumSize * aspect) / 2; v.camera.right = (frustumSize * aspect) / 2;
-        v.camera.top = frustumSize / 2; v.camera.bottom = -frustumSize / 2;
-        v.camera.updateProjectionMatrix();
-        v.renderer.setSize(w, h);
-      });
-    }
-    window.addEventListener('resize', onResize);
-
-    // -------------------------------------------------------------
-    // アニメーションループ & チルト連動
-    // -------------------------------------------------------------
-    let angle = 0; const speed = 0.032;
-    let pitchRad = (12 * Math.PI) / 180;
-    let guidesVisible = true;
-
-    function animate() {
-      requestAnimationFrame(animate);
-      angle += speed;
-
-      viewers.forEach(v => {
-        if (!v.rootGroup) return;
-        if (v.mode === 'center' || guidesVisible) {
-          // Z反転している右側モデル（ccw）は、回転方向も反転させることで、
-          // 2Dスクリーン上への投影シルエットが中央(正方向)と【1ピクセルも狂わず完全一致】する。
-          const rotDir = (v.mode === 'ccw') ? -1 : 1;
-          v.rootGroup.rotation.x = pitchRad * rotDir;
-          v.rootGroup.rotation.y = angle * rotDir;
-          v.renderer.render(v.scene, v.camera);
-        }
-      });
-    }
-    animate();
-
-    // -------------------------------------------------------------
-    // UI イベントリスナー
-    // -------------------------------------------------------------
-    // プルダウン切替
-    const modelSelect = document.getElementById('modelSelect');
-    modelSelect.addEventListener('change', (e) => setupModel(e.target.value));
-    setupModel('dancer'); // 初期ロード
-
-    // チルト
-    const pitchSlider = document.getElementById('pitchSlider');
-    const pitchVal = document.getElementById('pitchVal');
-    pitchSlider.addEventListener('input', (e) => {
-      const deg = parseInt(e.target.value, 10);
-      pitchRad = (deg * Math.PI) / 180;
-      pitchVal.textContent = (deg > 0 ? `+${deg}°` : `${deg}°`);
-    });
-
-    // 奥行透過
-    const assistSlider = document.getElementById('assistSlider');
-    const assistVal = document.getElementById('assistVal');
-    assistSlider.addEventListener('input', (e) => {
-      const val = parseInt(e.target.value, 10);
-      assistVal.textContent = `${val}%`;
-      const gray = Math.round(5 + (val / 100) * 48);
-      viewers[1].mats.base.color.setRGB(gray/255, gray/255, (gray+5)/255);
-    });
-
-    // 知覚記録ボタン
-    let switchCount = 0; let currentDir = null;
-    const switchCountEl = document.getElementById('switchCount');
-    const currentPerceptionEl = document.getElementById('currentPerception');
-    const btnCw = document.getElementById('btnPerceiveCw');
-    const btnCcw = document.getElementById('btnPerceiveCcw');
-
-    function recordPerception(dir) {
-      if (currentDir !== dir) {
-        if (currentDir !== null) { switchCount++; switchCountEl.textContent = switchCount; }
-        currentDir = dir;
-        currentPerceptionEl.textContent = dir === 'cw' ? '時計回り ↻' : '反時計 ↺';
+  // GPUメモリリーク防止のための完全破棄ヘルパー
+  function disposeGroupGeometries(group) {
+    if (!group) return;
+    const disposed = new Set();
+    group.traverse((obj) => {
+      if (obj.isMesh && obj.geometry && !disposed.has(obj.geometry)) {
+        disposed.add(obj.geometry);
+        obj.geometry.dispose();
       }
-      btnCw.classList.toggle('active-cw', dir === 'cw');
-      btnCcw.classList.toggle('active-ccw', dir === 'ccw');
-    }
-    btnCw.addEventListener('click', () => recordPerception('cw'));
-    btnCcw.addEventListener('click', () => recordPerception('ccw'));
-
-    // ガイド表示切替
-    const toggleBtn = document.getElementById('toggleGuidesBtn');
-    const stage = document.getElementById('stage');
-    const sideGuides = document.querySelectorAll('.side-guide');
-    toggleBtn.addEventListener('click', () => {
-      guidesVisible = !guidesVisible;
-      sideGuides.forEach(el => el.style.display = guidesVisible ? 'flex' : 'none');
-      stage.classList.toggle('guides-hidden', !guidesVisible);
-      setTimeout(onResize, 40);
-      toggleBtn.textContent = guidesVisible ? 'ガイド非表示' : 'ガイド表示';
     });
-  </script>
+  }
+
+  let pitchRad = (10 * Math.PI) / 180;
+
+  // カメラ正射影の動的自動フレーミング（どんな縦長/横長画面でも見切れゼロ）
+  function updateViewerProjection(v) {
+    const w = v.container.clientWidth;
+    const h = v.container.clientHeight;
+    if (w <= 0 || h <= 0) return;
+
+    const aspect = w / h;
+    const m = v.metrics;
+    const absSin = Math.abs(Math.sin(pitchRad));
+    const absCos = Math.abs(Math.cos(pitchRad));
+
+    // Y軸回転とX軸チルトの双方を包含する厳密バウンディング
+    const margin = 1.14;
+    const needHalfW = m.maxRadius * margin;
+    const needHalfH = (m.halfHeight * absCos + m.maxRadius * absSin) * margin;
+
+    const frustumHalfH = Math.max(needHalfH, needHalfW / aspect);
+    const frustumHalfW = frustumHalfH * aspect;
+
+    v.camera.left = -frustumHalfW;
+    v.camera.right = frustumHalfW;
+    v.camera.top = frustumHalfH;
+    v.camera.bottom = -frustumHalfH;
+    v.camera.updateProjectionMatrix();
+    v.renderer.setSize(w, h, false);
+  }
+
+  function resizeAllViewers() {
+    viewers.forEach(updateViewerProjection);
+  }
+
+  // モデル切替（CCWビューは行列式+1の完全鏡像ジオメトリを生成）
+  function setupModel(type) {
+    const builder = ModelBuilders[type];
+    if (!builder) return;
+
+    viewers.forEach((v) => {
+      if (v.rootGroup) {
+        v.scene.remove(v.rootGroup);
+        disposeGroupGeometries(v.rootGroup);
+        v.rootGroup = null;
+      }
+
+      let model = builder(v.mats);
+      if (v.mode === 'ccw') {
+        const mirrored = mirrorGroupAlongZ(model);
+        disposeGroupGeometries(model);
+        model = mirrored;
+      }
+
+      // 全モデルを自動的に垂直センタリング
+      const metrics = computeModelMetrics(model);
+      const wrapper = new THREE.Group();
+      model.position.y -= metrics.centerY;
+      wrapper.add(model);
+
+      v.metrics = metrics;
+      v.rootGroup = wrapper;
+      v.scene.add(wrapper);
+      updateViewerProjection(v);
+    });
+  }
+
+  // =========================================================================
+  // 7. 奥行アシストのシームレスPBR補間制御（0%時は100%純黒錯視シルエット）
+  // =========================================================================
+  const blackColor = new THREE.Color(0x000000);
+  const silhouetteEmissive = new THREE.Color(0x050608);
+
+  function applyDepthAssist(percent) {
+    const t = Math.max(0, Math.min(1, percent / 100));
+    const centerViewer = viewers[1];
+    const { lights, mats } = centerViewer;
+
+    // 0%時は全光源と環境マップ強度を厳密に0.0へ落とし、奥行き手がかりを完全遮断
+    lights.key.intensity = lights.targets.key * t;
+    lights.fill.intensity = lights.targets.fill * t;
+    lights.rim.intensity = lights.targets.rim * t;
+    lights.hemi.intensity = lights.targets.hemi * t;
+
+    const envIntensity = 1.25 * t;
+    ['base', 'baseDouble', 'left', 'right', 'accent'].forEach((key) => {
+      const mat = mats[key];
+      mat.envMapIntensity = envIntensity;
+      mat.color.copy(blackColor).lerp(mat.userData.targetColor, t);
+      mat.emissive.copy(silhouetteEmissive).lerp(mat.userData.targetEmissive, t);
+    });
+  }
+
+  // =========================================================================
+  // 8. アニメーションループ（フレームレート非依存 & バックグラウンド省電力）
+  // =========================================================================
+  let angle = 0;
+  let isPlaying = true;
+  let guidesVisible = true;
+  let lastTime = performance.now();
+  let rafId = null;
+  const ANGULAR_SPEED = 1.85; // rad/sec
+
+  function renderFrame(now) {
+    rafId = requestAnimationFrame(renderFrame);
+    const dt = Math.min((now - lastTime) / 1000, 0.08);
+    lastTime = now;
+
+    if (isPlaying) {
+      angle = (angle + ANGULAR_SPEED * dt) % (Math.PI * 2);
+    }
+
+    for (let i = 0; i < viewers.length; i++) {
+      const v = viewers[i];
+      if (!v.rootGroup) continue;
+      if (v.mode !== 'center' && !guidesVisible) continue;
+
+      const rotDir = v.mode === 'ccw' ? -1 : 1;
+      v.rootGroup.rotation.x = pitchRad * rotDir;
+      v.rootGroup.rotation.y = angle * rotDir;
+      v.renderer.render(v.scene, v.camera);
+    }
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    } else {
+      lastTime = performance.now();
+      if (rafId === null) {
+        rafId = requestAnimationFrame(renderFrame);
+      }
+    }
+  });
+
+  // ResizeObserverによる高精度自動リサイズ
+  if (typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(() => resizeAllViewers());
+    viewers.forEach((v) => ro.observe(v.container));
+  } else {
+    window.addEventListener('resize', resizeAllViewers);
+  }
+
+  // =========================================================================
+  // 9. UIイベントバインディング
+  // =========================================================================
+  const modelSelect = document.getElementById('modelSelect');
+  const pitchSlider = document.getElementById('pitchSlider');
+  const pitchVal = document.getElementById('pitchVal');
+  const assistSlider = document.getElementById('assistSlider');
+  const assistVal = document.getElementById('assistVal');
+  const btnPlayPause = document.getElementById('btnPlayPause');
+  const btnResetCount = document.getElementById('btnResetCount');
+  const btnCw = document.getElementById('btnPerceiveCw');
+  const btnCcw = document.getElementById('btnPerceiveCcw');
+  const toggleGuidesBtn = document.getElementById('toggleGuidesBtn');
+  const stageEl = document.getElementById('stage');
+  const switchCountEl = document.getElementById('switchCount');
+  const currentPerceptionEl = document.getElementById('currentPerception');
+
+  modelSelect.addEventListener('change', (e) => {
+    setupModel(e.target.value);
+  });
+
+  pitchSlider.addEventListener('input', (e) => {
+    const deg = parseInt(e.target.value, 10);
+    pitchRad = (deg * Math.PI) / 180;
+    pitchVal.textContent = deg > 0 ? `+${deg}°` : `${deg}°`;
+    resizeAllViewers();
+  });
+
+  assistSlider.addEventListener('input', (e) => {
+    const val = parseInt(e.target.value, 10);
+    assistVal.textContent = `${val}%`;
+    applyDepthAssist(val);
+  });
+
+  btnPlayPause.addEventListener('click', () => {
+    isPlaying = !isPlaying;
+    btnPlayPause.textContent = isPlaying ? '⏸' : '▶';
+    btnPlayPause.classList.toggle('paused', !isPlaying);
+  });
+
+  let switchCount = 0;
+  let currentDir = null;
+
+  function recordPerception(dir) {
+    if (currentDir !== dir) {
+      if (currentDir !== null) {
+        switchCount++;
+        switchCountEl.textContent = String(switchCount);
+      }
+      currentDir = dir;
+      currentPerceptionEl.textContent = dir === 'cw' ? '時計↻' : '反時計↺';
+    }
+    btnCw.classList.toggle('active-cw', dir === 'cw');
+    btnCcw.classList.toggle('active-ccw', dir === 'ccw');
+  }
+
+  btnCw.addEventListener('click', () => recordPerception('cw'));
+  btnCcw.addEventListener('click', () => recordPerception('ccw'));
+
+  btnResetCount.addEventListener('click', () => {
+    switchCount = 0;
+    currentDir = null;
+    switchCountEl.textContent = '0';
+    currentPerceptionEl.textContent = '-';
+    btnCw.classList.remove('active-cw');
+    btnCcw.classList.remove('active-ccw');
+  });
+
+  toggleGuidesBtn.addEventListener('click', () => {
+    guidesVisible = !guidesVisible;
+    stageEl.classList.toggle('guides-hidden', !guidesVisible);
+    toggleGuidesBtn.textContent = guidesVisible ? 'ガイド非表示' : 'ガイド表示';
+    resizeAllViewers();
+  });
+
+  // 初期起動
+  setupModel('dancer');
+  applyDepthAssist(0);
+  rafId = requestAnimationFrame(renderFrame);
+})();
+</script>
 </body>
 </html>
