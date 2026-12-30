@@ -57,7 +57,7 @@
   }
 
   header h1 {
-    font-size: clamp(12px, 3.2vw, 14px);
+    font-size: clamp(11.5px, 3vw, 14px);
     margin: 0;
     font-weight: 700;
     white-space: nowrap;
@@ -69,6 +69,15 @@
     display: flex;
     gap: 4px;
     flex-shrink: 0;
+    align-items: center;
+  }
+
+  .sample-select {
+    max-width: 128px;
+    padding: 4px 5px;
+    font-size: 10.5px;
+    background: #222736;
+    border-color: #3d465d;
   }
 
   .main {
@@ -103,8 +112,8 @@
     left: 6px;
     bottom: 6px;
     font-size: 10px;
-    color: rgba(255, 255, 255, 0.8);
-    background: rgba(0, 0, 0, 0.5);
+    color: rgba(255, 255, 255, 0.82);
+    background: rgba(0, 0, 0, 0.52);
     padding: 2px 6px;
     border-radius: 5px;
     pointer-events: none;
@@ -192,7 +201,7 @@
     transition: background 0.12s, border-color 0.12s;
   }
 
-  button:hover {
+  button:hover, select:hover {
     background: #303748;
   }
 
@@ -251,7 +260,6 @@
     cursor: pointer;
   }
 
-  /* チェックボックスをコンパクトなボタン風トグルチップ化 */
   label.chip {
     display: flex;
     align-items: center;
@@ -315,7 +323,6 @@
     gap: 4px;
   }
 
-  /* スマートフォン縦画面：全UIをスクロールなしで1画面に収める最適化 */
   @media (max-width: 768px) {
     .app {
       padding: 4px;
@@ -329,7 +336,13 @@
     }
 
     header h1 {
-      font-size: 12px;
+      font-size: 11.5px;
+    }
+
+    .sample-select {
+      max-width: 116px;
+      padding: 3px 4px;
+      font-size: 10px;
     }
 
     .main {
@@ -400,10 +413,20 @@
 <body>
 <div class="app">
   <header>
-    <h1>ろくろアート＆回転アニメ</h1>
+    <h1>ろくろアート</h1>
     <div class="header-actions">
+      <select id="sampleSelect" class="sample-select" aria-label="サンプル選択">
+        <option value="spiralHypno" selected>🌀 催眠うずまき</option>
+        <option value="spiralNeon">🌈 虹色ネオン渦</option>
+        <option value="spiralDouble">💫 二重交差の渦</option>
+        <option value="runner">🏃 走る人</option>
+        <option value="bloom">🌸 ネオン開花</option>
+        <option value="bounce">🏀 跳ねる玉</option>
+        <option value="pac">👾 追いかけっこ</option>
+        <option value="wave">✨ 波打つ玉</option>
+        <option value="butterfly">🦋 羽ばたく蝶</option>
+      </select>
       <button id="bgToggleBtn" class="small" type="button">背景:白</button>
-      <button id="sampleBtn" class="small" type="button">サンプル</button>
       <button id="saveBtn" class="small primary" type="button">保存</button>
     </div>
   </header>
@@ -430,9 +453,9 @@
           <div class="slider-box">
             <label class="slider-label" for="rpmSlider">
               <span>速度(RPM)</span>
-              <span id="rpmVal">30</span>
+              <span id="rpmVal">48</span>
             </label>
-            <input id="rpmSlider" type="range" min="-120" max="120" step="1" value="30" />
+            <input id="rpmSlider" type="range" min="-120" max="120" step="1" value="48" />
           </div>
           <div class="slider-box">
             <label class="slider-label" for="slipSlider">
@@ -518,7 +541,7 @@
   const state = {
     isPlaying: false,
     strobeOn: false,
-    rpm: 30,
+    rpm: 48,
     slipDeg: 0,
     angleRad: 0,
     strobeAngleRad: 0,
@@ -544,8 +567,8 @@
   const viewCtx = viewCanvas.getContext("2d");
   const hudEl = document.getElementById("hud");
 
+  const sampleSelect = document.getElementById("sampleSelect");
   const bgToggleBtn = document.getElementById("bgToggleBtn");
-  const sampleBtn = document.getElementById("sampleBtn");
   const saveBtn = document.getElementById("saveBtn");
 
   const playBtn = document.getElementById("playBtn");
@@ -713,89 +736,569 @@
     diskCtx.restore();
   }
 
-  function loadSampleAnimation() {
+  // 均等な帯を持つアルキメデス螺旋アームをポリゴン塗りつぶしで描画するヘルパー
+  function fillSpiralBand(ctx, rStart, rEnd, baseAngle, twistRad, halfAngularWidth, steps, fillStyle) {
+    ctx.beginPath();
+    for (let s = 0; s <= steps; s++) {
+      const t = s / steps;
+      const r = rStart + (rEnd - rStart) * t;
+      const a = baseAngle + twistRad * t - halfAngularWidth;
+      const x = Math.cos(a) * r;
+      const y = Math.sin(a) * r;
+      if (s === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    for (let s = steps; s >= 0; s--) {
+      const t = s / steps;
+      const r = rStart + (rEnd - rStart) * t;
+      const a = baseAngle + twistRad * t + halfAngularWidth;
+      const x = Math.cos(a) * r;
+      const y = Math.sin(a) * r;
+      ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fillStyle = fillStyle;
+    ctx.fill();
+  }
+
+  function applyBgTheme(theme) {
+    state.bgTheme = theme;
+    bgToggleBtn.textContent = `背景:${theme === "white" ? "白" : "黒"}`;
+  }
+
+  function applyStrobe(on) {
+    state.strobeOn = on;
+    state.strobeAngleRad = state.angleRad;
+    state.strobeAccumSec = 0;
+    strobeBtn.textContent = on ? "ストロボON" : "ストロボOFF";
+    strobeBtn.classList.toggle("active", on);
+    updatePlayUI();
+  }
+
+  const SAMPLES = {
+    spiralHypno: {
+      bg: "white",
+      strobe: false,
+      rpm: 48,
+      draw(ctx) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(0, 0, DISK_RADIUS, 0, TAU);
+        ctx.clip();
+
+        // 中心から外周まで隙間なく続く白黒6本アームのアルキメデス螺旋
+        const arms = 6;
+        const twistRad = TAU * 2.25;
+        const halfW = TAU / (arms * 4);
+        for (let i = 0; i < arms; i++) {
+          const base = (i * TAU) / arms;
+          fillSpiralBand(ctx, 0, DISK_RADIUS + 20, base, twistRad, halfW, 120, "#0b0f19");
+        }
+
+        // 中心点のアクセント
+        ctx.fillStyle = "#e11d48";
+        ctx.beginPath();
+        ctx.arc(0, 0, 14, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+      }
+    },
+
+    spiralNeon: {
+      bg: "black",
+      strobe: false,
+      rpm: 42,
+      draw(ctx, n) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(0, 0, DISK_RADIUS, 0, TAU);
+        ctx.clip();
+
+        // 虹色グラデーションの発光アーム
+        const arms = Math.min(12, Math.max(6, Math.round(n / 2) * 2));
+        const turns = 1.65;
+        const steps = 110;
+
+        for (let i = 0; i < arms; i++) {
+          const baseAngle = (i * TAU) / arms;
+          const baseHue = (i * 360) / arms;
+          const color = `hsl(${baseHue}, 100%, 58%)`;
+
+          ctx.strokeStyle = color;
+          ctx.shadowColor = color;
+          ctx.shadowBlur = 18;
+          ctx.lineWidth = 10 + (i % 2 === 0 ? 4 : 0);
+
+          ctx.beginPath();
+          for (let s = 0; s <= steps; s++) {
+            const t = s / steps;
+            const r = 12 + t * (DISK_RADIUS - 18);
+            const a = baseAngle + t * TAU * turns;
+            const x = Math.cos(a) * r;
+            const y = Math.sin(a) * r;
+            if (s === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+
+          // 螺旋に沿って散りばめた光の粒
+          ctx.shadowBlur = 12;
+          ctx.fillStyle = "#ffffff";
+          for (let k = 1; k <= 6; k++) {
+            const t = k / 6.5;
+            const r = 12 + t * (DISK_RADIUS - 18);
+            const a = baseAngle + t * TAU * turns;
+            ctx.beginPath();
+            ctx.arc(Math.cos(a) * r, Math.sin(a) * r, 3.5 + t * 4.5, 0, TAU);
+            ctx.fill();
+          }
+        }
+        ctx.shadowBlur = 0;
+        ctx.restore();
+      }
+    },
+
+    spiralDouble: {
+      bg: "white",
+      strobe: false,
+      rpm: 40,
+      draw(ctx) {
+        const splitR = 232;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(0, 0, DISK_RADIUS, 0, TAU);
+        ctx.clip();
+
+        // 外周：反時計回りの青×白スパイラル
+        const outerArms = 8;
+        const outerHalfW = TAU / (outerArms * 4);
+        for (let i = 0; i < outerArms; i++) {
+          const base = (i * TAU) / outerArms;
+          fillSpiralBand(ctx, splitR, DISK_RADIUS + 20, base, -TAU * 1.15, outerHalfW, 90, i % 2 === 0 ? "#1d4ed8" : "#0f172a");
+        }
+
+        // 内周：時計回りの赤×白スパイラル
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(0, 0, splitR, 0, TAU);
+        ctx.clip();
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(-splitR, -splitR, splitR * 2, splitR * 2);
+
+        const innerArms = 6;
+        const innerHalfW = TAU / (innerArms * 4);
+        for (let i = 0; i < innerArms; i++) {
+          const base = (i * TAU) / innerArms;
+          fillSpiralBand(ctx, 0, splitR + 12, base, TAU * 1.45, innerHalfW, 80, i % 2 === 0 ? "#e11d48" : "#111827");
+        }
+        ctx.restore();
+
+        // 境界リング
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.arc(0, 0, splitR, 0, TAU);
+        ctx.stroke();
+
+        ctx.strokeStyle = "#111827";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(0, 0, splitR, 0, TAU);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+    },
+
+    runner: {
+      bg: "white",
+      strobe: true,
+      rpm: 36,
+      draw(ctx, n) {
+        const spiralArms = 4;
+        for (let arm = 0; arm < spiralArms; arm++) {
+          const baseAngle = (arm * TAU) / spiralArms;
+          ctx.strokeStyle = arm % 2 === 0 ? "#e11d48" : "#2563eb";
+          ctx.lineWidth = 14;
+          ctx.beginPath();
+          for (let t = 0; t <= 1; t += 0.015) {
+            const r = 20 + t * 200;
+            const a = baseAngle + t * Math.PI * 1.65;
+            const x = Math.cos(a) * r;
+            const y = Math.sin(a) * r;
+            if (t === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+
+        ctx.strokeStyle = "rgba(17,24,39,0.28)";
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.arc(0, 0, 245, 0, TAU);
+        ctx.stroke();
+
+        for (let i = 0; i < n; i++) {
+          const angle = (i * TAU) / n;
+          const phase = (i / n) * TAU;
+          const stride = Math.sin(phase);
+          const bob = Math.abs(Math.cos(phase)) * 16;
+          const bodyColor = i % 2 === 0 ? "#e11d48" : "#2563eb";
+
+          ctx.save();
+          ctx.rotate(angle);
+          ctx.translate(0, -355 + bob);
+          ctx.strokeStyle = bodyColor;
+          ctx.fillStyle = bodyColor;
+          ctx.lineWidth = 11;
+
+          ctx.beginPath();
+          ctx.arc(10, -48, 17, 0, TAU);
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.moveTo(6, -30);
+          ctx.lineTo(-4, 18);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(3, -18);
+          ctx.lineTo(24 * stride + 6, 4);
+          ctx.lineTo(36 * stride + 14, -10);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(3, -18);
+          ctx.lineTo(-24 * stride + 4, 6);
+          ctx.lineTo(-34 * stride + 8, -4);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(-4, 18);
+          ctx.lineTo(28 * stride, 48);
+          ctx.lineTo(36 * stride - 10, 76);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(-4, 18);
+          ctx.lineTo(-28 * stride, 48);
+          ctx.lineTo(-34 * stride - 12, 74);
+          ctx.stroke();
+
+          ctx.restore();
+        }
+      }
+    },
+
+    bloom: {
+      bg: "black",
+      strobe: true,
+      rpm: 30,
+      draw(ctx, n) {
+        const layers = 6;
+        for (let l = 0; l < layers; l++) {
+          const rBase = 55 + l * 66;
+          const hue = (l * 52) % 360;
+          const color = `hsl(${hue}, 100%, 60%)`;
+          ctx.strokeStyle = color;
+          ctx.fillStyle = `hsla(${hue}, 100%, 58%, 0.22)`;
+          ctx.shadowColor = color;
+          ctx.shadowBlur = 18;
+          ctx.lineWidth = 4 + (layers - l) * 0.6;
+
+          for (let i = 0; i < n; i++) {
+            const frac = i / n;
+            const phase = frac * TAU;
+            const bloomScale = 0.65 + 0.35 * Math.sin(phase + l * 0.7);
+            const angle = frac * TAU + (l % 2 === 0 ? 0 : Math.PI / n);
+
+            ctx.save();
+            ctx.rotate(angle);
+            ctx.translate(0, -rBase);
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 14 * bloomScale, 32 * bloomScale, 0, 0, TAU);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        for (let i = 0; i < n * 2; i++) {
+          const a = (i * TAU) / (n * 2);
+          const col = `hsl(${(i * 360) / (n * 2)}, 100%, 65%)`;
+          ctx.fillStyle = col;
+          ctx.shadowColor = col;
+          ctx.shadowBlur = 14;
+          ctx.beginPath();
+          ctx.arc(Math.cos(a) * 448, Math.sin(a) * 448, i % 2 === 0 ? 8 : 4, 0, TAU);
+          ctx.fill();
+        }
+        ctx.shadowBlur = 0;
+      }
+    },
+
+    bounce: {
+      bg: "white",
+      strobe: true,
+      rpm: 38,
+      draw(ctx, n) {
+        const rings = 5;
+        for (let r = 0; r < rings; r++) {
+          const inner = 26 + r * 36;
+          const outer = inner + 32;
+          for (let i = 0; i < n; i++) {
+            const a0 = (i * TAU) / n;
+            const a1 = ((i + 1) * TAU) / n;
+            ctx.beginPath();
+            ctx.arc(0, 0, outer, a0, a1);
+            ctx.arc(0, 0, inner, a1, a0, true);
+            ctx.closePath();
+            ctx.fillStyle = (i + r) % 2 === 0 ? "#0f172a" : "#38bdf8";
+            ctx.fill();
+          }
+        }
+
+        ctx.strokeStyle = "#334155";
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.arc(0, 0, 420, 0, TAU);
+        ctx.stroke();
+
+        for (let i = 0; i < n; i++) {
+          const angle = (i * TAU) / n;
+          const t = i / n;
+          const distFromGround = Math.max(0, Math.abs(Math.sin(t * Math.PI)));
+          const radiusBase = 26;
+          const squash = distFromGround < 0.14 ? 0.65 : 1 + (distFromGround > 0.7 ? 0.12 : 0);
+          const rx = radiusBase / squash;
+          const ry = radiusBase * squash;
+
+          ctx.save();
+          ctx.rotate(angle);
+
+          if (distFromGround < 0.22) {
+            ctx.strokeStyle = `rgba(249, 115, 22, ${1 - distFromGround / 0.22})`;
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.ellipse(0, -418, 22 + distFromGround * 90, 6, 0, 0, TAU);
+            ctx.stroke();
+          }
+
+          ctx.translate(0, -395 + distFromGround * 118);
+          ctx.fillStyle = i % 2 === 0 ? "#f97316" : "#fb923c";
+          ctx.strokeStyle = "#1e293b";
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, rx, ry, 0, 0, TAU);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(-rx * 0.85, 0);
+          ctx.lineTo(rx * 0.85, 0);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+    },
+
+    pac: {
+      bg: "black",
+      strobe: true,
+      rpm: 32,
+      draw(ctx, n) {
+        ctx.strokeStyle = "#2563eb";
+        ctx.shadowColor = "#3b82f6";
+        ctx.shadowBlur = 12;
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.arc(0, 0, 290, 0, TAU);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(0, 0, 425, 0, TAU);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        for (let i = 0; i < n; i++) {
+          const a = (i * TAU) / n;
+          ctx.strokeStyle = i % 2 === 0 ? "#facc15" : "#38bdf8";
+          ctx.lineWidth = 10;
+          ctx.beginPath();
+          ctx.arc(0, 0, 45 + (i % 4) * 44, a, a + (TAU / n) * 0.72);
+          ctx.stroke();
+        }
+
+        for (let i = 0; i < n; i++) {
+          const angle = (i * TAU) / n;
+          const mouth = 0.08 + Math.abs(Math.sin((i / n) * Math.PI * 2)) * 0.58;
+
+          ctx.save();
+          ctx.rotate(angle);
+          ctx.translate(0, -356);
+
+          if (i % 2 === 0) {
+            ctx.fillStyle = "#facc15";
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.arc(0, 0, 32, mouth, TAU - mouth);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = "#111827";
+            ctx.beginPath();
+            ctx.arc(4, -14, 4.5, 0, TAU);
+            ctx.fill();
+          } else {
+            const ghostColors = ["#f43f5e", "#22d3ee", "#a855f7", "#fb923c"];
+            const col = ghostColors[Math.floor(i / 2) % ghostColors.length];
+            ctx.fillStyle = col;
+            ctx.beginPath();
+            ctx.arc(0, -6, 24, Math.PI, 0);
+            ctx.lineTo(24, 24);
+            ctx.lineTo(12, 16);
+            ctx.lineTo(0, 24);
+            ctx.lineTo(-12, 16);
+            ctx.lineTo(-24, 24);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath();
+            ctx.arc(-8, -6, 6, 0, TAU);
+            ctx.arc(8, -6, 6, 0, TAU);
+            ctx.fill();
+            ctx.fillStyle = "#1e3a8a";
+            ctx.beginPath();
+            ctx.arc(-6, -6, 3, 0, TAU);
+            ctx.arc(10, -6, 3, 0, TAU);
+            ctx.fill();
+          }
+
+          ctx.restore();
+        }
+      }
+    },
+
+    wave: {
+      bg: "black",
+      strobe: false,
+      rpm: 45,
+      draw(ctx, n) {
+        const rings = 10;
+        const dotsPerRing = Math.max(16, n * 2);
+        for (let r = 1; r <= rings; r++) {
+          const baseRadius = 35 + r * 40;
+          for (let i = 0; i < dotsPerRing; i++) {
+            const frac = i / dotsPerRing;
+            const angle = frac * TAU + r * 0.22;
+            const wave = Math.sin(frac * TAU * 3 + r * 0.65);
+            const dotR = Math.max(4, 10 + wave * 6);
+            const hue = (r * 30 + frac * 360) % 360;
+            const col = `hsl(${hue}, 100%, ${55 + wave * 15}%)`;
+
+            ctx.fillStyle = col;
+            ctx.shadowColor = col;
+            ctx.shadowBlur = 10;
+            ctx.beginPath();
+            ctx.arc(Math.cos(angle) * baseRadius, Math.sin(angle) * baseRadius, dotR, 0, TAU);
+            ctx.fill();
+          }
+        }
+        ctx.shadowBlur = 0;
+      }
+    },
+
+    butterfly: {
+      bg: "white",
+      strobe: true,
+      rpm: 30,
+      draw(ctx, n) {
+        for (let arm = 0; arm < 6; arm++) {
+          const a0 = (arm * TAU) / 6;
+          ctx.strokeStyle = arm % 2 === 0 ? "#8b5cf6" : "#ec4899";
+          ctx.lineWidth = 10;
+          ctx.beginPath();
+          for (let t = 0; t <= 1; t += 0.02) {
+            const r = 18 + t * 180;
+            const a = a0 + Math.sin(t * Math.PI) * 0.8 + t * 1.1;
+            const x = Math.cos(a) * r;
+            const y = Math.sin(a) * r;
+            if (t === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+
+        for (let i = 0; i < n; i++) {
+          const angle = (i * TAU) / n;
+          const flap = 0.28 + Math.abs(Math.sin((i / n) * TAU)) * 0.88;
+          const hue = (i * 360) / n;
+          const wingColor = `hsl(${hue}, 82%, 58%)`;
+
+          ctx.save();
+          ctx.rotate(angle);
+          ctx.translate(0, -345);
+
+          for (const dir of [-1, 1]) {
+            ctx.save();
+            ctx.scale(dir * flap, 1);
+            ctx.fillStyle = wingColor;
+            ctx.strokeStyle = "#1e1b4b";
+            ctx.lineWidth = 3.5;
+
+            ctx.beginPath();
+            ctx.ellipse(26, -16, 30, 22, -0.35, 0, TAU);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.ellipse(20, 18, 22, 16, 0.35, 0, TAU);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = "rgba(255,255,255,0.65)";
+            ctx.beginPath();
+            ctx.arc(30, -18, 7, 0, TAU);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          ctx.fillStyle = "#1e1b4b";
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 5.5, 28, 0, 0, TAU);
+          ctx.fill();
+
+          ctx.strokeStyle = "#1e1b4b";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(-2, -24);
+          ctx.quadraticCurveTo(-14, -46, -18, -50);
+          ctx.moveTo(2, -24);
+          ctx.quadraticCurveTo(14, -46, 18, -50);
+          ctx.stroke();
+
+          ctx.restore();
+        }
+      }
+    }
+  };
+
+  function loadSampleById(sampleId) {
+    const preset = SAMPLES[sampleId] || SAMPLES.spiralHypno;
     pushHistory();
     diskCtx.clearRect(0, 0, DISK_SIZE, DISK_SIZE);
+
+    applyBgTheme(preset.bg);
+    applyStrobe(preset.strobe);
+    state.rpm = preset.rpm;
+    rpmSlider.value = String(preset.rpm);
+    rpmVal.textContent = String(preset.rpm);
 
     diskCtx.save();
     diskCtx.translate(DISK_HALF, DISK_HALF);
     diskCtx.lineCap = "round";
     diskCtx.lineJoin = "round";
-
-    const spiralArms = 4;
-    for (let arm = 0; arm < spiralArms; arm++) {
-      const baseAngle = (arm * TAU) / spiralArms;
-      diskCtx.strokeStyle = arm % 2 === 0 ? "#e11d48" : "#2563eb";
-      diskCtx.lineWidth = 14;
-      diskCtx.beginPath();
-      for (let t = 0; t <= 1; t += 0.015) {
-        const r = 20 + t * 200;
-        const a = baseAngle + t * Math.PI * 1.65;
-        const x = Math.cos(a) * r;
-        const y = Math.sin(a) * r;
-        if (t === 0) diskCtx.moveTo(x, y);
-        else diskCtx.lineTo(x, y);
-      }
-      diskCtx.stroke();
-    }
-
-    diskCtx.strokeStyle = state.bgTheme === "black" ? "rgba(255,255,255,0.45)" : "rgba(17,24,39,0.28)";
-    diskCtx.lineWidth = 6;
-    diskCtx.beginPath();
-    diskCtx.arc(0, 0, 245, 0, TAU);
-    diskCtx.stroke();
-
-    const n = state.divisions;
-    for (let i = 0; i < n; i++) {
-      const angle = (i * TAU) / n;
-      const phase = (i / n) * TAU;
-      const stride = Math.sin(phase);
-      const bob = Math.abs(Math.cos(phase)) * 16;
-      const bodyColor = i % 2 === 0 ? "#e11d48" : "#2563eb";
-
-      diskCtx.save();
-      diskCtx.rotate(angle);
-      diskCtx.translate(0, -355 + bob);
-      diskCtx.strokeStyle = bodyColor;
-      diskCtx.fillStyle = bodyColor;
-      diskCtx.lineWidth = 11;
-
-      diskCtx.beginPath();
-      diskCtx.arc(10, -48, 17, 0, TAU);
-      diskCtx.fill();
-
-      diskCtx.beginPath();
-      diskCtx.moveTo(6, -30);
-      diskCtx.lineTo(-4, 18);
-      diskCtx.stroke();
-
-      diskCtx.beginPath();
-      diskCtx.moveTo(3, -18);
-      diskCtx.lineTo(24 * stride + 6, 4);
-      diskCtx.lineTo(36 * stride + 14, -10);
-      diskCtx.stroke();
-
-      diskCtx.beginPath();
-      diskCtx.moveTo(3, -18);
-      diskCtx.lineTo(-24 * stride + 4, 6);
-      diskCtx.lineTo(-34 * stride + 8, -4);
-      diskCtx.stroke();
-
-      diskCtx.beginPath();
-      diskCtx.moveTo(-4, 18);
-      diskCtx.lineTo(28 * stride, 48);
-      diskCtx.lineTo(36 * stride - 10, 76);
-      diskCtx.stroke();
-
-      diskCtx.beginPath();
-      diskCtx.moveTo(-4, 18);
-      diskCtx.lineTo(-28 * stride, 48);
-      diskCtx.lineTo(-34 * stride - 12, 74);
-      diskCtx.stroke();
-
-      diskCtx.restore();
-    }
-
+    preset.draw(diskCtx, state.divisions);
     diskCtx.restore();
   }
 
@@ -976,12 +1479,7 @@
   });
 
   strobeBtn.addEventListener("click", () => {
-    state.strobeOn = !state.strobeOn;
-    state.strobeAngleRad = state.angleRad;
-    state.strobeAccumSec = 0;
-    strobeBtn.textContent = state.strobeOn ? "ストロボON" : "ストロボOFF";
-    strobeBtn.classList.toggle("active", state.strobeOn);
-    updatePlayUI();
+    applyStrobe(!state.strobeOn);
   });
 
   reverseBtn.addEventListener("click", () => {
@@ -1072,12 +1570,13 @@
   undoBtn.addEventListener("click", undo);
   clearBtn.addEventListener("click", clearDisk);
 
-  bgToggleBtn.addEventListener("click", () => {
-    state.bgTheme = state.bgTheme === "white" ? "black" : "white";
-    bgToggleBtn.textContent = `背景:${state.bgTheme === "white" ? "白" : "黒"}`;
+  sampleSelect.addEventListener("change", () => {
+    loadSampleById(sampleSelect.value);
   });
 
-  sampleBtn.addEventListener("click", loadSampleAnimation);
+  bgToggleBtn.addEventListener("click", () => {
+    applyBgTheme(state.bgTheme === "white" ? "black" : "white");
+  });
 
   saveBtn.addEventListener("click", () => {
     const exportCanvas = document.createElement("canvas");
@@ -1096,7 +1595,7 @@
 
     const a = document.createElement("a");
     a.href = exportCanvas.toDataURL("image/png");
-    a.download = `rokuro-art-${Date.now()}.png`;
+    a.download = `rokuro-art-${sampleSelect.value}-${Date.now()}.png`;
     a.click();
   });
 
@@ -1104,7 +1603,7 @@
   resizeObserver.observe(stageEl);
 
   resizeView();
-  loadSampleAnimation();
+  loadSampleById("spiralHypno");
   updatePlayUI();
   requestAnimationFrame(tick);
 })();
