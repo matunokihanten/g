@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>ろくろアート＆フェナキストスコープ</title>
+<style>
+  :root {
+    --bg: #121318;
+    --panel: #1b1e27;
+    --panel-border: #2c3140;
+    --text: #eef1f7;
+    --muted: #9aa3b5;
+    --accent: #3b82f6;
+    --accent-hover: #2563eb;
+    --danger: #ef4444;
+    --active: #10b981;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100dvh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans JP", sans-serif;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 6px;
+    gap: 6px;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-shrink: 0;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 9px;
+    padding: 4px 8px;
+  }
+
+  header h1 {
+    font-size: clamp(12px, 3.2vw, 14px);
+    margin: 0;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  .main {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    gap: 6px;
+  }
+
+  .stage {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #0c0d12;
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  canvas#view {
+    display: block;
+    touch-action: none;
+    cursor: crosshair;
+  }
+
+  .hud {
+    position: absolute;
+    left: 6px;
+    bottom: 6px;
+    font-size: 10px;
+    color: rgba(255, 255, 255, 0.8);
+    background: rgba(0, 0, 0, 0.5);
+    padding: 2px 6px;
+    border-radius: 5px;
+    pointer-events: none;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .controls {
+    width: 300px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    overflow-y: auto;
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 9px;
+    padding: 7px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .card-title {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+  }
+
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+  }
+
+  .grid-play {
+    display: grid;
+    grid-template-columns: 1.15fr 1.15fr 0.7fr;
+    gap: 4px;
+  }
+
+  .grid-mode {
+    display: grid;
+    grid-template-columns: 1fr 1fr 0.95fr 0.65fr 0.65fr;
+    gap: 4px;
+  }
+
+  .grid-pen {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .grid-color-hist {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px;
+    align-items: center;
+  }
+
+  button, select {
+    background: #262b38;
+    color: var(--text);
+    border: 1px solid #394052;
+    border-radius: 6px;
+    padding: 6px 6px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    line-height: 1.1;
+    white-space: nowrap;
+    transition: background 0.12s, border-color 0.12s;
+  }
+
+  button:hover {
+    background: #303748;
+  }
+
+  button:active {
+    transform: translateY(1px);
+  }
+
+  button.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  button.primary:hover {
+    background: var(--accent-hover);
+  }
+
+  button.active {
+    background: var(--active);
+    border-color: var(--active);
+    color: #062118;
+  }
+
+  button.danger {
+    background: #3a1f24;
+    border-color: #6b2b35;
+    color: #fca5a5;
+  }
+
+  button.small {
+    padding: 4px 7px;
+    font-size: 10.5px;
+  }
+
+  .slider-box {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+  }
+
+  label.slider-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    height: 18px;
+    accent-color: var(--accent);
+    margin: 0;
+    cursor: pointer;
+  }
+
+  /* チェックボックスをコンパクトなボタン風トグルチップ化 */
+  label.chip {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #232836;
+    border: 1px solid #394052;
+    border-radius: 6px;
+    padding: 5px 4px;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+    line-height: 1.1;
+  }
+
+  label.chip input {
+    display: none;
+  }
+
+  label.chip:has(input:checked) {
+    background: rgba(16, 185, 129, 0.2);
+    border-color: var(--active);
+    color: #a7f3d0;
+  }
+
+  .swatches {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: nowrap;
+  }
+
+  .swatch {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 2px solid #454d63;
+    padding: 0;
+    flex-shrink: 0;
+  }
+
+  .swatch.selected {
+    border-color: #fff;
+    box-shadow: 0 0 0 2px var(--accent);
+  }
+
+  input[type="color"] {
+    width: 24px;
+    height: 22px;
+    border: none;
+    background: none;
+    padding: 0;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .hist-btns {
+    display: flex;
+    gap: 4px;
+  }
+
+  /* スマートフォン縦画面：全UIをスクロールなしで1画面に収める最適化 */
+  @media (max-width: 768px) {
+    .app {
+      padding: 4px;
+      padding-bottom: max(4px, env(safe-area-inset-bottom));
+      gap: 4px;
+    }
+
+    header {
+      padding: 3px 6px;
+      border-radius: 7px;
+    }
+
+    header h1 {
+      font-size: 12px;
+    }
+
+    .main {
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .stage {
+      flex: 1;
+      min-height: 180px;
+      border-radius: 8px;
+    }
+
+    .controls {
+      width: 100%;
+      flex-shrink: 0;
+      overflow: visible;
+      gap: 4px;
+    }
+
+    .card {
+      padding: 4px 5px;
+      gap: 4px;
+      border-radius: 7px;
+    }
+
+    .card-title {
+      display: none;
+    }
+
+    button, select {
+      padding: 6px 4px;
+      font-size: 10.5px;
+      border-radius: 5px;
+    }
+
+    button.small {
+      padding: 4px 6px;
+      font-size: 10px;
+    }
+
+    label.chip {
+      padding: 5px 2px;
+      font-size: 10px;
+    }
+
+    input[type="range"] {
+      height: 16px;
+    }
+
+    .swatch {
+      width: 20px;
+      height: 20px;
+    }
+
+    input[type="color"] {
+      width: 22px;
+      height: 20px;
+    }
+
+    .hud {
+      font-size: 9px;
+      padding: 2px 5px;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>ろくろアート＆回転アニメ</h1>
+    <div class="header-actions">
+      <button id="bgToggleBtn" class="small" type="button">背景:白</button>
+      <button id="sampleBtn" class="small" type="button">サンプル</button>
+      <button id="saveBtn" class="small primary" type="button">保存</button>
+    </div>
+  </header>
+
+  <div class="main">
+    <div class="stage" id="stage">
+      <canvas id="view"></canvas>
+      <div class="hud" id="hud">0.0° | 0 RPM | コマ 1/12</div>
+    </div>
+
+    <aside class="controls">
+      <!-- 1. 再生・ストロボ -->
+      <div class="card">
+        <div class="card-title">
+          <span>再生・ストロボ制御</span>
+          <span id="playStateLabel">停止中</span>
+        </div>
+        <div class="grid-play">
+          <button id="playBtn" class="primary" type="button">▶ 再生</button>
+          <button id="strobeBtn" type="button">ストロボOFF</button>
+          <button id="reverseBtn" type="button" title="回転方向反転">⇄ 反転</button>
+        </div>
+        <div class="grid-2">
+          <div class="slider-box">
+            <label class="slider-label" for="rpmSlider">
+              <span>速度(RPM)</span>
+              <span id="rpmVal">30</span>
+            </label>
+            <input id="rpmSlider" type="range" min="-120" max="120" step="1" value="30" />
+          </div>
+          <div class="slider-box">
+            <label class="slider-label" for="slipSlider">
+              <span>スリップ</span>
+              <span id="slipVal">0.0°</span>
+            </label>
+            <input id="slipSlider" type="range" min="-15" max="15" step="0.5" value="0" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. モード・分割・特殊描画 -->
+      <div class="card">
+        <div class="card-title">描画モード・分割ガイド</div>
+        <div class="grid-mode">
+          <button id="modePotteryBtn" class="active" type="button">ろくろ</button>
+          <button id="modeAnimBtn" type="button">アニメ</button>
+          <select id="divSelect" aria-label="分割数">
+            <option value="8">8分割</option>
+            <option value="12" selected>12分割</option>
+            <option value="16">16分割</option>
+            <option value="20">20分割</option>
+          </select>
+          <button id="prevStepBtn" type="button" title="1コマ戻る">◀</button>
+          <button id="nextStepBtn" type="button" title="1コマ進む">▶</button>
+        </div>
+        <div class="grid-3">
+          <label class="chip"><input id="kaleidoCheck" type="checkbox" />万華鏡</label>
+          <label class="chip"><input id="mirrorCheck" type="checkbox" />鏡像(2N)</label>
+          <label class="chip"><input id="onionCheck" type="checkbox" />オニオン</label>
+        </div>
+      </div>
+
+      <!-- 3. ペン・色・太さ・履歴 -->
+      <div class="card">
+        <div class="card-title">ペン・色・太さ</div>
+        <div class="grid-pen">
+          <select id="penTypeSelect" aria-label="ペン種別">
+            <option value="normal">通常ペン</option>
+            <option value="neon">ネオン発光</option>
+            <option value="rainbow">虹色グラデ</option>
+            <option value="neon-rainbow">ネオン虹</option>
+            <option value="eraser">消しゴム</option>
+          </select>
+          <div class="slider-box">
+            <label class="slider-label" for="sizeSlider">
+              <span>太さ</span>
+              <span id="sizeVal">10px</span>
+            </label>
+            <input id="sizeSlider" type="range" min="2" max="48" step="1" value="10" />
+          </div>
+        </div>
+        <div class="grid-color-hist">
+          <div class="swatches" id="swatches">
+            <button class="swatch selected" type="button" data-color="#e11d48" style="background:#e11d48" aria-label="赤"></button>
+            <button class="swatch" type="button" data-color="#2563eb" style="background:#2563eb" aria-label="青"></button>
+            <button class="swatch" type="button" data-color="#111827" style="background:#111827" aria-label="黒"></button>
+            <button class="swatch" type="button" data-color="#f8fafc" style="background:#f8fafc" aria-label="白"></button>
+            <button class="swatch" type="button" data-color="#10b981" style="background:#10b981" aria-label="緑"></button>
+            <button class="swatch" type="button" data-color="#f59e0b" style="background:#f59e0b" aria-label="黄"></button>
+            <input id="colorPicker" type="color" value="#e11d48" aria-label="カスタムカラー" />
+          </div>
+          <div class="hist-btns">
+            <button id="undoBtn" type="button">↶戻す</button>
+            <button id="clearBtn" class="danger" type="button">消去</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  const DISK_SIZE = 1024;
+  const DISK_HALF = DISK_SIZE / 2;
+  const DISK_RADIUS = 480;
+  const MAX_HISTORY = 25;
+  const TAU = Math.PI * 2;
+
+  const state = {
+    isPlaying: false,
+    strobeOn: false,
+    rpm: 30,
+    slipDeg: 0,
+    angleRad: 0,
+    strobeAngleRad: 0,
+    strobeAccumSec: 0,
+    drawMode: "pottery",
+    divisions: 12,
+    kaleidoscope: false,
+    mirror: false,
+    onionSkin: false,
+    bgTheme: "white",
+    penType: "normal",
+    color: "#e11d48",
+    brushSize: 10,
+    isDrawing: false,
+    pointerId: null,
+    lastLocal: null,
+    hue: 0,
+    history: []
+  };
+
+  const stageEl = document.getElementById("stage");
+  const viewCanvas = document.getElementById("view");
+  const viewCtx = viewCanvas.getContext("2d");
+  const hudEl = document.getElementById("hud");
+
+  const bgToggleBtn = document.getElementById("bgToggleBtn");
+  const sampleBtn = document.getElementById("sampleBtn");
+  const saveBtn = document.getElementById("saveBtn");
+
+  const playBtn = document.getElementById("playBtn");
+  const playStateLabel = document.getElementById("playStateLabel");
+  const strobeBtn = document.getElementById("strobeBtn");
+  const reverseBtn = document.getElementById("reverseBtn");
+  const rpmSlider = document.getElementById("rpmSlider");
+  const rpmVal = document.getElementById("rpmVal");
+  const slipSlider = document.getElementById("slipSlider");
+  const slipVal = document.getElementById("slipVal");
+
+  const modePotteryBtn = document.getElementById("modePotteryBtn");
+  const modeAnimBtn = document.getElementById("modeAnimBtn");
+  const divSelect = document.getElementById("divSelect");
+  const prevStepBtn = document.getElementById("prevStepBtn");
+  const nextStepBtn = document.getElementById("nextStepBtn");
+  const kaleidoCheck = document.getElementById("kaleidoCheck");
+  const mirrorCheck = document.getElementById("mirrorCheck");
+  const onionCheck = document.getElementById("onionCheck");
+
+  const penTypeSelect = document.getElementById("penTypeSelect");
+  const swatchesEl = document.getElementById("swatches");
+  const colorPicker = document.getElementById("colorPicker");
+  const sizeSlider = document.getElementById("sizeSlider");
+  const sizeVal = document.getElementById("sizeVal");
+  const undoBtn = document.getElementById("undoBtn");
+  const clearBtn = document.getElementById("clearBtn");
+
+  const diskCanvas = document.createElement("canvas");
+  diskCanvas.width = DISK_SIZE;
+  diskCanvas.height = DISK_SIZE;
+  const diskCtx = diskCanvas.getContext("2d");
+
+  const onionCanvas = document.createElement("canvas");
+  onionCanvas.width = DISK_SIZE;
+  onionCanvas.height = DISK_SIZE;
+  const onionCtx = onionCanvas.getContext("2d");
+
+  let dpr = Math.max(1, window.devicePixelRatio || 1);
+  let lastTimestamp = performance.now();
+
+  function resizeView() {
+    const rect = stageEl.getBoundingClientRect();
+    const minSide = Math.max(160, Math.floor(Math.min(rect.width, rect.height) - 8));
+    dpr = Math.max(1, window.devicePixelRatio || 1);
+    viewCanvas.style.width = `${minSide}px`;
+    viewCanvas.style.height = `${minSide}px`;
+    viewCanvas.width = Math.round(minSide * dpr);
+    viewCanvas.height = Math.round(minSide * dpr);
+  }
+
+  function normalizeAngle(rad) {
+    let a = rad % TAU;
+    if (a < 0) a += TAU;
+    return a;
+  }
+
+  function getDisplayAngle() {
+    return state.strobeOn && state.isPlaying ? state.strobeAngleRad : state.angleRad;
+  }
+
+  function getCurrentStepIndex() {
+    const stepAngle = TAU / state.divisions;
+    const norm = normalizeAngle(-getDisplayAngle());
+    return Math.round(norm / stepAngle) % state.divisions;
+  }
+
+  function pushHistory() {
+    const snap = diskCtx.getImageData(0, 0, DISK_SIZE, DISK_SIZE);
+    state.history.push(snap);
+    if (state.history.length > MAX_HISTORY) {
+      state.history.shift();
+    }
+  }
+
+  function undo() {
+    if (state.history.length === 0) return;
+    diskCtx.putImageData(state.history.pop(), 0, 0);
+  }
+
+  function clearDisk() {
+    pushHistory();
+    diskCtx.clearRect(0, 0, DISK_SIZE, DISK_SIZE);
+  }
+
+  function clientToLocal(clientX, clientY) {
+    const rect = viewCanvas.getBoundingClientRect();
+    const sx = clientX - rect.left - rect.width / 2;
+    const sy = clientY - rect.top - rect.height / 2;
+    const scale = DISK_SIZE / rect.width;
+    const dx = sx * scale;
+    const dy = sy * scale;
+
+    const angle = getDisplayAngle();
+    const cos = Math.cos(-angle);
+    const sin = Math.sin(-angle);
+    return {
+      x: dx * cos - dy * sin,
+      y: dx * sin + dy * cos
+    };
+  }
+
+  function resolveStrokeColor(dist) {
+    if (state.penType === "rainbow" || state.penType === "neon-rainbow") {
+      state.hue = (state.hue + Math.max(0.8, dist * 0.45)) % 360;
+      return `hsl(${state.hue.toFixed(1)}, 100%, 55%)`;
+    }
+    return state.color;
+  }
+
+  function drawSegment(p0, p1) {
+    const dist = Math.hypot(p1.x - p0.x, p1.y - p0.y);
+    const strokeColor = resolveStrokeColor(dist);
+    const isEraser = state.penType === "eraser";
+    const isNeon = state.penType === "neon" || state.penType === "neon-rainbow";
+
+    const copies = state.kaleidoscope ? state.divisions : 1;
+    const stepRad = TAU / state.divisions;
+
+    diskCtx.save();
+    diskCtx.translate(DISK_HALF, DISK_HALF);
+    diskCtx.beginPath();
+    diskCtx.arc(0, 0, DISK_RADIUS, 0, TAU);
+    diskCtx.clip();
+
+    diskCtx.lineCap = "round";
+    diskCtx.lineJoin = "round";
+    diskCtx.lineWidth = state.brushSize;
+
+    if (isEraser) {
+      diskCtx.globalCompositeOperation = "destination-out";
+      diskCtx.strokeStyle = "rgba(0,0,0,1)";
+      diskCtx.shadowBlur = 0;
+    } else {
+      diskCtx.globalCompositeOperation = "source-over";
+      diskCtx.strokeStyle = strokeColor;
+      if (isNeon) {
+        diskCtx.shadowColor = strokeColor;
+        diskCtx.shadowBlur = Math.max(12, state.brushSize * 1.9);
+      } else {
+        diskCtx.shadowBlur = 0;
+      }
+    }
+
+    for (let i = 0; i < copies; i++) {
+      diskCtx.save();
+      diskCtx.rotate(i * stepRad);
+
+      diskCtx.beginPath();
+      diskCtx.moveTo(p0.x, p0.y);
+      diskCtx.lineTo(p1.x, p1.y);
+      diskCtx.stroke();
+
+      if (state.kaleidoscope && state.mirror) {
+        diskCtx.scale(-1, 1);
+        diskCtx.beginPath();
+        diskCtx.moveTo(p0.x, p0.y);
+        diskCtx.lineTo(p1.x, p1.y);
+        diskCtx.stroke();
+      }
+
+      diskCtx.restore();
+    }
+
+    diskCtx.restore();
+  }
+
+  function loadSampleAnimation() {
+    pushHistory();
+    diskCtx.clearRect(0, 0, DISK_SIZE, DISK_SIZE);
+
+    diskCtx.save();
+    diskCtx.translate(DISK_HALF, DISK_HALF);
+    diskCtx.lineCap = "round";
+    diskCtx.lineJoin = "round";
+
+    const spiralArms = 4;
+    for (let arm = 0; arm < spiralArms; arm++) {
+      const baseAngle = (arm * TAU) / spiralArms;
+      diskCtx.strokeStyle = arm % 2 === 0 ? "#e11d48" : "#2563eb";
+      diskCtx.lineWidth = 14;
+      diskCtx.beginPath();
+      for (let t = 0; t <= 1; t += 0.015) {
+        const r = 20 + t * 200;
+        const a = baseAngle + t * Math.PI * 1.65;
+        const x = Math.cos(a) * r;
+        const y = Math.sin(a) * r;
+        if (t === 0) diskCtx.moveTo(x, y);
+        else diskCtx.lineTo(x, y);
+      }
+      diskCtx.stroke();
+    }
+
+    diskCtx.strokeStyle = state.bgTheme === "black" ? "rgba(255,255,255,0.45)" : "rgba(17,24,39,0.28)";
+    diskCtx.lineWidth = 6;
+    diskCtx.beginPath();
+    diskCtx.arc(0, 0, 245, 0, TAU);
+    diskCtx.stroke();
+
+    const n = state.divisions;
+    for (let i = 0; i < n; i++) {
+      const angle = (i * TAU) / n;
+      const phase = (i / n) * TAU;
+      const stride = Math.sin(phase);
+      const bob = Math.abs(Math.cos(phase)) * 16;
+      const bodyColor = i % 2 === 0 ? "#e11d48" : "#2563eb";
+
+      diskCtx.save();
+      diskCtx.rotate(angle);
+      diskCtx.translate(0, -355 + bob);
+      diskCtx.strokeStyle = bodyColor;
+      diskCtx.fillStyle = bodyColor;
+      diskCtx.lineWidth = 11;
+
+      diskCtx.beginPath();
+      diskCtx.arc(10, -48, 17, 0, TAU);
+      diskCtx.fill();
+
+      diskCtx.beginPath();
+      diskCtx.moveTo(6, -30);
+      diskCtx.lineTo(-4, 18);
+      diskCtx.stroke();
+
+      diskCtx.beginPath();
+      diskCtx.moveTo(3, -18);
+      diskCtx.lineTo(24 * stride + 6, 4);
+      diskCtx.lineTo(36 * stride + 14, -10);
+      diskCtx.stroke();
+
+      diskCtx.beginPath();
+      diskCtx.moveTo(3, -18);
+      diskCtx.lineTo(-24 * stride + 4, 6);
+      diskCtx.lineTo(-34 * stride + 8, -4);
+      diskCtx.stroke();
+
+      diskCtx.beginPath();
+      diskCtx.moveTo(-4, 18);
+      diskCtx.lineTo(28 * stride, 48);
+      diskCtx.lineTo(36 * stride - 10, 76);
+      diskCtx.stroke();
+
+      diskCtx.beginPath();
+      diskCtx.moveTo(-4, 18);
+      diskCtx.lineTo(-28 * stride, 48);
+      diskCtx.lineTo(-34 * stride - 12, 74);
+      diskCtx.stroke();
+
+      diskCtx.restore();
+    }
+
+    diskCtx.restore();
+  }
+
+  function renderOnionLayer(ctx, radius) {
+    const stepRad = TAU / state.divisions;
+    const offsets = [
+      { angle: -stepRad, tint: "rgba(6, 182, 212, 0.34)" },
+      { angle: stepRad, tint: "rgba(217, 70, 239, 0.30)" }
+    ];
+
+    const size = radius * 2;
+    for (const off of offsets) {
+      onionCtx.clearRect(0, 0, DISK_SIZE, DISK_SIZE);
+      onionCtx.save();
+      onionCtx.translate(DISK_HALF, DISK_HALF);
+      onionCtx.rotate(off.angle);
+      onionCtx.drawImage(diskCanvas, -DISK_HALF, -DISK_HALF);
+      onionCtx.globalCompositeOperation = "source-in";
+      onionCtx.fillStyle = off.tint;
+      onionCtx.fillRect(-DISK_HALF, -DISK_HALF, DISK_SIZE, DISK_SIZE);
+      onionCtx.restore();
+
+      ctx.drawImage(onionCanvas, -radius, -radius, size, size);
+    }
+  }
+
+  function renderFrame() {
+    const w = viewCanvas.width;
+    const h = viewCanvas.height;
+    const cx = w / 2;
+    const cy = h / 2;
+    const diskDrawSize = w * 0.96;
+    const diskDrawHalf = diskDrawSize / 2;
+    const clipRadius = (DISK_RADIUS / DISK_SIZE) * diskDrawSize;
+    const angle = getDisplayAngle();
+
+    viewCtx.save();
+    viewCtx.setTransform(1, 0, 0, 1, 0, 0);
+    viewCtx.clearRect(0, 0, w, h);
+
+    viewCtx.save();
+    viewCtx.translate(cx, cy);
+    viewCtx.beginPath();
+    viewCtx.arc(0, 0, clipRadius, 0, TAU);
+    viewCtx.fillStyle = state.bgTheme === "black" ? "#090a0f" : "#ffffff";
+    viewCtx.shadowColor = "rgba(0,0,0,0.45)";
+    viewCtx.shadowBlur = 16 * dpr;
+    viewCtx.fill();
+    viewCtx.restore();
+
+    viewCtx.save();
+    viewCtx.translate(cx, cy);
+    viewCtx.beginPath();
+    viewCtx.arc(0, 0, clipRadius, 0, TAU);
+    viewCtx.clip();
+
+    viewCtx.rotate(angle);
+
+    if (state.onionSkin && !state.isPlaying) {
+      renderOnionLayer(viewCtx, diskDrawHalf);
+    }
+
+    viewCtx.drawImage(diskCanvas, -diskDrawHalf, -diskDrawHalf, diskDrawSize, diskDrawSize);
+
+    if ((state.drawMode === "anim" || state.kaleidoscope) && !state.isPlaying) {
+      const step = TAU / state.divisions;
+      viewCtx.strokeStyle =
+        state.bgTheme === "black" ? "rgba(255,255,255,0.22)" : "rgba(15,23,42,0.18)";
+      viewCtx.lineWidth = Math.max(1, dpr);
+      viewCtx.setLineDash([6 * dpr, 6 * dpr]);
+      for (let i = 0; i < state.divisions; i++) {
+        const a = i * step - Math.PI / 2;
+        viewCtx.beginPath();
+        viewCtx.moveTo(0, 0);
+        viewCtx.lineTo(Math.cos(a) * clipRadius, Math.sin(a) * clipRadius);
+        viewCtx.stroke();
+      }
+      viewCtx.setLineDash([]);
+    }
+
+    viewCtx.restore();
+
+    viewCtx.save();
+    viewCtx.translate(cx, cy);
+    viewCtx.beginPath();
+    viewCtx.arc(0, 0, 5 * dpr, 0, TAU);
+    viewCtx.fillStyle = state.bgTheme === "black" ? "#e5e7eb" : "#111827";
+    viewCtx.fill();
+    viewCtx.beginPath();
+    viewCtx.arc(0, 0, 2 * dpr, 0, TAU);
+    viewCtx.fillStyle = state.bgTheme === "black" ? "#111827" : "#ffffff";
+    viewCtx.fill();
+    viewCtx.restore();
+
+    viewCtx.restore();
+
+    const deg = ((normalizeAngle(angle) * 180) / Math.PI).toFixed(1);
+    const stepIdx = getCurrentStepIndex() + 1;
+    hudEl.textContent = `${deg}° | ${state.isPlaying ? state.rpm : 0} RPM | コマ ${stepIdx}/${state.divisions}`;
+  }
+
+  function tick(now) {
+    const dt = Math.min(0.05, Math.max(0, (now - lastTimestamp) / 1000));
+    lastTimestamp = now;
+
+    if (state.isPlaying && state.rpm !== 0) {
+      const omega = (state.rpm * TAU) / 60;
+      state.angleRad = normalizeAngle(state.angleRad + omega * dt);
+
+      if (state.strobeOn) {
+        const stepRad = TAU / state.divisions;
+        const absOmega = Math.abs(omega);
+        const frameInterval = Math.max(1 / 60, stepRad / absOmega);
+        state.strobeAccumSec += dt;
+
+        while (state.strobeAccumSec >= frameInterval) {
+          state.strobeAccumSec -= frameInterval;
+          const dir = omega >= 0 ? 1 : -1;
+          const slipRad = (state.slipDeg * Math.PI) / 180;
+          state.strobeAngleRad = normalizeAngle(state.strobeAngleRad + dir * stepRad + slipRad);
+        }
+      } else {
+        state.strobeAngleRad = state.angleRad;
+        state.strobeAccumSec = 0;
+      }
+    }
+
+    renderFrame();
+    requestAnimationFrame(tick);
+  }
+
+  viewCanvas.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    e.preventDefault();
+    viewCanvas.setPointerCapture(e.pointerId);
+    state.isDrawing = true;
+    state.pointerId = e.pointerId;
+    pushHistory();
+
+    const pt = clientToLocal(e.clientX, e.clientY);
+    state.lastLocal = pt;
+    drawSegment(pt, { x: pt.x + 0.01, y: pt.y + 0.01 });
+  });
+
+  viewCanvas.addEventListener("pointermove", (e) => {
+    if (!state.isDrawing || e.pointerId !== state.pointerId) return;
+    e.preventDefault();
+    const pt = clientToLocal(e.clientX, e.clientY);
+    if (state.lastLocal) {
+      drawSegment(state.lastLocal, pt);
+    }
+    state.lastLocal = pt;
+  });
+
+  function endStroke(e) {
+    if (!state.isDrawing || e.pointerId !== state.pointerId) return;
+    state.isDrawing = false;
+    state.pointerId = null;
+    state.lastLocal = null;
+  }
+
+  viewCanvas.addEventListener("pointerup", endStroke);
+  viewCanvas.addEventListener("pointercancel", endStroke);
+
+  function updatePlayUI() {
+    playBtn.textContent = state.isPlaying ? "⏸ 停止" : "▶ 再生";
+    playBtn.classList.toggle("active", state.isPlaying);
+    playStateLabel.textContent = state.isPlaying ? (state.strobeOn ? "ストロボ再生中" : "回転中") : "停止中";
+  }
+
+  playBtn.addEventListener("click", () => {
+    state.isPlaying = !state.isPlaying;
+    if (state.isPlaying) {
+      state.strobeAngleRad = state.angleRad;
+      state.strobeAccumSec = 0;
+    }
+    updatePlayUI();
+  });
+
+  strobeBtn.addEventListener("click", () => {
+    state.strobeOn = !state.strobeOn;
+    state.strobeAngleRad = state.angleRad;
+    state.strobeAccumSec = 0;
+    strobeBtn.textContent = state.strobeOn ? "ストロボON" : "ストロボOFF";
+    strobeBtn.classList.toggle("active", state.strobeOn);
+    updatePlayUI();
+  });
+
+  reverseBtn.addEventListener("click", () => {
+    state.rpm = -state.rpm;
+    rpmSlider.value = String(state.rpm);
+    rpmVal.textContent = String(state.rpm);
+  });
+
+  rpmSlider.addEventListener("input", () => {
+    state.rpm = Number(rpmSlider.value);
+    rpmVal.textContent = String(state.rpm);
+  });
+
+  slipSlider.addEventListener("input", () => {
+    state.slipDeg = Number(slipSlider.value);
+    slipVal.textContent = `${state.slipDeg.toFixed(1)}°`;
+  });
+
+  function setDrawMode(mode) {
+    state.drawMode = mode;
+    modePotteryBtn.classList.toggle("active", mode === "pottery");
+    modeAnimBtn.classList.toggle("active", mode === "anim");
+  }
+
+  modePotteryBtn.addEventListener("click", () => setDrawMode("pottery"));
+  modeAnimBtn.addEventListener("click", () => setDrawMode("anim"));
+
+  divSelect.addEventListener("change", () => {
+    state.divisions = Number(divSelect.value);
+  });
+
+  function stepDisk(delta) {
+    state.isPlaying = false;
+    updatePlayUI();
+    const stepRad = TAU / state.divisions;
+    state.angleRad = normalizeAngle(state.angleRad + delta * stepRad);
+    state.strobeAngleRad = state.angleRad;
+  }
+
+  prevStepBtn.addEventListener("click", () => stepDisk(-1));
+  nextStepBtn.addEventListener("click", () => stepDisk(1));
+
+  kaleidoCheck.addEventListener("change", () => {
+    state.kaleidoscope = kaleidoCheck.checked;
+  });
+
+  mirrorCheck.addEventListener("change", () => {
+    state.mirror = mirrorCheck.checked;
+  });
+
+  onionCheck.addEventListener("change", () => {
+    state.onionSkin = onionCheck.checked;
+  });
+
+  penTypeSelect.addEventListener("change", () => {
+    state.penType = penTypeSelect.value;
+  });
+
+  swatchesEl.addEventListener("click", (e) => {
+    const btn = e.target.closest(".swatch");
+    if (!btn) return;
+    const col = btn.dataset.color;
+    if (!col) return;
+    state.color = col;
+    colorPicker.value = col;
+    if (state.penType === "eraser") {
+      state.penType = "normal";
+      penTypeSelect.value = "normal";
+    }
+    swatchesEl.querySelectorAll(".swatch").forEach((el) => el.classList.remove("selected"));
+    btn.classList.add("selected");
+  });
+
+  colorPicker.addEventListener("input", () => {
+    state.color = colorPicker.value;
+    if (state.penType === "eraser") {
+      state.penType = "normal";
+      penTypeSelect.value = "normal";
+    }
+    swatchesEl.querySelectorAll(".swatch").forEach((el) => el.classList.remove("selected"));
+  });
+
+  sizeSlider.addEventListener("input", () => {
+    state.brushSize = Number(sizeSlider.value);
+    sizeVal.textContent = `${state.brushSize}px`;
+  });
+
+  undoBtn.addEventListener("click", undo);
+  clearBtn.addEventListener("click", clearDisk);
+
+  bgToggleBtn.addEventListener("click", () => {
+    state.bgTheme = state.bgTheme === "white" ? "black" : "white";
+    bgToggleBtn.textContent = `背景:${state.bgTheme === "white" ? "白" : "黒"}`;
+  });
+
+  sampleBtn.addEventListener("click", loadSampleAnimation);
+
+  saveBtn.addEventListener("click", () => {
+    const exportCanvas = document.createElement("canvas");
+    exportCanvas.width = DISK_SIZE;
+    exportCanvas.height = DISK_SIZE;
+    const eCtx = exportCanvas.getContext("2d");
+
+    eCtx.save();
+    eCtx.beginPath();
+    eCtx.arc(DISK_HALF, DISK_HALF, DISK_RADIUS, 0, TAU);
+    eCtx.clip();
+    eCtx.fillStyle = state.bgTheme === "black" ? "#090a0f" : "#ffffff";
+    eCtx.fillRect(0, 0, DISK_SIZE, DISK_SIZE);
+    eCtx.drawImage(diskCanvas, 0, 0);
+    eCtx.restore();
+
+    const a = document.createElement("a");
+    a.href = exportCanvas.toDataURL("image/png");
+    a.download = `rokuro-art-${Date.now()}.png`;
+    a.click();
+  });
+
+  const resizeObserver = new ResizeObserver(() => resizeView());
+  resizeObserver.observe(stageEl);
+
+  resizeView();
+  loadSampleAnimation();
+  updatePlayUI();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
