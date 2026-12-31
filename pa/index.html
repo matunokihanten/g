@@ -1,0 +1,1200 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Motion Camouflage - 運動錯視</title>
+  <style>
+    :root {
+      --bg-app: #0b0d12;
+      --bg-panel: #141821;
+      --bg-ctrl: #1c2230;
+      --bg-ctrl-hover: #252d40;
+      --border: #2a3347;
+      --text-main: #f1f5f9;
+      --text-sub: #94a3b8;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --success: #10b981;
+      --font: "Inter", "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", system-ui, -apple-system, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      max-height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-app);
+      color: var(--text-main);
+      font-family: var(--font);
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* 縦画面デフォルト：100dvh 固定フレックス */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100dvh;
+      max-height: 100dvh;
+      overflow: hidden;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    /* 超スリム単一行ヘッダー (~34px) */
+    .app-header {
+      flex-shrink: 0;
+      height: 34px;
+      padding: 0 10px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: clamp(11px, 3vw, 13px);
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .status-badge {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: #6ee7b7;
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 1.4;
+    }
+
+    .status-badge.paused {
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(245, 158, 11, 0.45);
+      color: #fcd34d;
+    }
+
+    .status-badge.recording {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: rgba(239, 68, 68, 0.6);
+      color: #fca5a5;
+    }
+
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--success);
+    }
+    .status-badge.paused .dot { background: var(--warning); }
+    .status-badge.recording .dot {
+      background: var(--danger);
+      animation: pulse 0.9s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    /* メインワークスペース */
+    .workspace {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* キャンバスステージ：上部をダイナミックに占有 */
+    .stage {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #06070a;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    canvas#artCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .toast-msg {
+      position: absolute;
+      top: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #e0f2fe;
+      font-size: 10px;
+      font-weight: 600;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.18s ease;
+      z-index: 10;
+    }
+    .toast-msg.show { opacity: 1; }
+    .toast-msg.err {
+      border-color: rgba(239, 68, 68, 0.7);
+      color: #fecaca;
+    }
+
+    /* コンパクト・コントロールデッキ（ゼロスクロール） */
+    .control-deck {
+      flex-shrink: 0;
+      max-height: 52dvh;
+      overflow: hidden;
+      background: var(--bg-panel);
+      border-top: 1px solid var(--border);
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    /* 2列グリッド（セレクト / スライダー） */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+    /* 2列〜4列ボタングリッド */
+    .grid-actions-top {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr 0.9fr;
+      gap: 5px;
+    }
+
+    .grid-actions-bottom {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+    .ctrl-box {
+      background: var(--bg-ctrl);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .ctrl-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: clamp(10px, 2.7vw, 11px);
+      color: var(--text-sub);
+      font-weight: 600;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .ctrl-val {
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+    }
+
+    select {
+      width: 100%;
+      height: 24px;
+      background: transparent;
+      color: var(--text-main);
+      border: none;
+      font-family: inherit;
+      font-size: clamp(10.5px, 2.8vw, 12px);
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+    }
+
+    select option {
+      background: var(--bg-panel);
+      color: var(--text-main);
+    }
+
+    /* タッチしやすいコンパクトスライダー */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 18px;
+      background: transparent;
+      cursor: pointer;
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      width: 100%;
+      height: 4px;
+      background: #2f3a52;
+      border-radius: 999px;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #0b0d12;
+      margin-top: -5px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+    }
+
+    input[type="range"]::-moz-range-track {
+      width: 100%;
+      height: 4px;
+      background: #2f3a52;
+      border-radius: 999px;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #0b0d12;
+    }
+
+    /* コンパクトアクションボタン (32px) */
+    button {
+      appearance: none;
+      height: 32px;
+      padding: 0 6px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-ctrl);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: clamp(10.5px, 2.7vw, 12px);
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: background 0.12s, border-color 0.12s, transform 0.06s;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: var(--accent-dark);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary.paused {
+      background: #d97706;
+      border-color: #fbbf24;
+      color: #0b0d12;
+    }
+
+    .btn-guide.active {
+      background: rgba(56, 189, 248, 0.25);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-rec {
+      background: #991b1b;
+      border-color: #dc2626;
+      color: #ffffff;
+    }
+
+    .btn-rec.recording {
+      background: var(--danger);
+      border-color: #f87171;
+    }
+
+    /* デスクトップ / 横画面レイアウト (768px以上) */
+    @media (min-width: 768px) {
+      .workspace {
+        flex-direction: row;
+      }
+
+      .control-deck {
+        width: 300px;
+        max-height: none;
+        height: 100%;
+        border-top: none;
+        border-left: 1px solid var(--border);
+        padding: 12px;
+        gap: 10px;
+        justify-content: flex-start;
+      }
+
+      .grid-2 {
+        gap: 8px;
+      }
+
+      .grid-actions-top {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+
+      .grid-actions-bottom {
+        gap: 8px;
+      }
+
+      .ctrl-box {
+        padding: 7px 9px;
+      }
+
+      button {
+        height: 36px;
+        font-size: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 超スリム単一行ヘッダー -->
+    <header class="app-header">
+      <div class="brand">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round">
+          <path d="M4 17l6-6M12 19l7-7M5 9l4-4M14 7l3-3"/>
+        </svg>
+        <span>モーション・カモフラージュ</span>
+      </div>
+      <div id="statusBadge" class="status-badge">
+        <span class="dot"></span>
+        <span id="statusText">再生中</span>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <!-- キャンバスステージ（タップで再生/一時停止） -->
+      <main id="stageArea" class="stage" title="タップで再生 / 一時停止">
+        <div id="toastMsg" class="toast-msg"></div>
+        <canvas id="artCanvas"></canvas>
+      </main>
+
+      <!-- コンパクト下部コントロールデッキ（ゼロスクロール） -->
+      <section class="control-deck" aria-label="設定パネル">
+        <!-- 行1：対象 & テクスチャ -->
+        <div class="grid-2">
+          <div class="ctrl-box">
+            <label class="ctrl-label" for="modeSelect">対象オブジェクト</label>
+            <select id="modeSelect">
+              <option value="horse" selected>疾走する馬</option>
+              <option value="wolf">走る狼</option>
+              <option value="fish">泳ぐ魚</option>
+              <option value="sphere">回転する球体</option>
+              <option value="ring">漂うリング</option>
+              <option value="multi">複数の浮遊体</option>
+            </select>
+          </div>
+          <div class="ctrl-box">
+            <label class="ctrl-label" for="textureSelect">テクスチャ</label>
+            <select id="textureSelect">
+              <option value="capsules" selected>棒状カプセル</option>
+              <option value="dots">ランダムドット</option>
+              <option value="noise">細密ノイズ</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 行2：中の流速 & 移動速度 -->
+        <div class="grid-2">
+          <div class="ctrl-box">
+            <div class="ctrl-label">
+              <label for="innerSpeed">中の流速</label>
+              <span id="innerSpeedVal" class="ctrl-val">1.3x</span>
+            </div>
+            <input id="innerSpeed" type="range" min="0.2" max="3.0" step="0.1" value="1.3" />
+          </div>
+          <div class="ctrl-box">
+            <div class="ctrl-label">
+              <label for="travelSpeed">移動速度</label>
+              <span id="travelSpeedVal" class="ctrl-val">1.0x</span>
+            </div>
+            <input id="travelSpeed" type="range" min="0.0" max="2.5" step="0.1" value="1.0" />
+          </div>
+        </div>
+
+        <!-- 行3：密度 & サイズ -->
+        <div class="grid-2">
+          <div class="ctrl-box">
+            <div class="ctrl-label">
+              <label for="densityRange">密度</label>
+              <span id="densityVal" class="ctrl-val">1.0x</span>
+            </div>
+            <input id="densityRange" type="range" min="0.5" max="1.8" step="0.1" value="1.0" />
+          </div>
+          <div class="ctrl-box">
+            <div class="ctrl-label">
+              <label for="sizeRange">サイズ</label>
+              <span id="sizeVal" class="ctrl-val">1.0x</span>
+            </div>
+            <input id="sizeRange" type="range" min="0.6" max="1.6" step="0.05" value="1.0" />
+          </div>
+        </div>
+
+        <!-- 行4：再生 / ガイド（長押し） / 再生成 -->
+        <div class="grid-actions-top">
+          <button id="playPauseBtn" class="btn-primary">⏸ 一時停止</button>
+          <button id="guideBtn" class="btn-guide">◎ ガイド</button>
+          <button id="regenBtn">↻ 再生成</button>
+        </div>
+
+        <!-- 行5：WebM録画 / PNG保存 -->
+        <div class="grid-actions-bottom">
+          <button id="recordBtn" class="btn-rec">● WebM録画</button>
+          <button id="pngBtn">⬇ PNG保存</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* ==========================================================
+       * 配色定義（背景と前景で100%同一のシームレスタイルを使用）
+       * ========================================================== */
+      const PALETTE = {
+        bg: "#090a0f",
+        colors: [
+          "#e11d48", "#dc2626", "#f43f5e", // 赤系
+          "#2563eb", "#1d4ed8", "#3b82f6", // 青系
+          "#38bdf8", "#0ea5e9",            // シアン系
+          "#f59e0b", "#fbbf24", "#f97316"  // 黄・橙系
+        ]
+      };
+
+      /* ==========================================================
+       * アプリ状態
+       * ========================================================== */
+      const state = {
+        width: 960,
+        height: 540,
+        tileSize: 512,
+        playing: true,
+        showGuide: false,
+        mode: "horse",          // horse | wolf | fish | sphere | ring | multi
+        textureType: "capsules",// capsules | dots | noise
+        innerSpeed: 1.3,
+        travelSpeed: 1.0,
+        density: 1.0,
+        objScale: 1.0,
+        time: 0,
+        bgOffsetX: 0,
+        bgOffsetY: 0,
+        fgOffsetX: 0,
+        fgOffsetY: 0,
+        fgAngle: 0
+      };
+
+      let canvas = null;
+      let ctx = null;
+      let tileCanvas = null;
+      let floaters = [];
+      let ui = {};
+
+      let rafId = null;
+      let lastTime = 0;
+      let toastTimer = null;
+
+      // MediaRecorder状態
+      let isRecording = false;
+      let mediaRecorder = null;
+      let recordStream = null;
+      let recordedChunks = [];
+      let recStartTime = 0;
+      let recInterval = null;
+
+      /* ==========================================================
+       * トースト通知（アラート不使用）
+       * ========================================================== */
+      function showToast(msg, isError = false, duration = 2400) {
+        if (!ui.toastMsg) return;
+        ui.toastMsg.textContent = msg;
+        ui.toastMsg.className = isError ? "toast-msg show err" : "toast-msg show";
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          ui.toastMsg.classList.remove("show");
+        }, duration);
+      }
+
+      function updateStatusUI() {
+        if (!ui.statusBadge || !ui.playPauseBtn) return;
+        if (isRecording) {
+          ui.statusBadge.className = "status-badge recording";
+          ui.statusText.textContent = "録画中";
+        } else if (state.playing) {
+          ui.statusBadge.className = "status-badge";
+          ui.statusText.textContent = "再生中";
+        } else {
+          ui.statusBadge.className = "status-badge paused";
+          ui.statusText.textContent = "静止・消滅中";
+        }
+
+        if (state.playing) {
+          ui.playPauseBtn.classList.remove("paused");
+          ui.playPauseBtn.textContent = "⏸ 一時停止";
+        } else {
+          ui.playPauseBtn.classList.add("paused");
+          ui.playPauseBtn.textContent = "▶ 再生する";
+        }
+      }
+
+      /* ==========================================================
+       * 継ぎ目ゼロのシームレス・オフスクリーンタイル生成
+       * 背景と前景の両方が全く同一の tileCanvas を参照するため
+       * 静止時は数学的に100%判別不可能になります。
+       * ========================================================== */
+      function buildSeamlessTile() {
+        const size = state.textureType === "noise" ? 256 : 512;
+        state.tileSize = size;
+
+        const c = document.createElement("canvas");
+        c.width = size;
+        c.height = size;
+        const tctx = c.getContext("2d");
+
+        tctx.fillStyle = PALETTE.bg;
+        tctx.fillRect(0, 0, size, size);
+
+        if (state.textureType === "noise") {
+          const cell = 3;
+          const cols = Math.ceil(size / cell);
+          const rows = Math.ceil(size / cell);
+          const fillChance = Math.min(0.9, 0.35 + state.density * 0.25);
+
+          for (let y = 0; y < rows; y++) {
+            for (let x = 0; x < cols; x++) {
+              if (Math.random() < fillChance) {
+                tctx.fillStyle = PALETTE.colors[Math.floor(Math.random() * PALETTE.colors.length)];
+                tctx.fillRect(x * cell, y * cell, cell, cell);
+              }
+            }
+          }
+          tileCanvas = c;
+          return;
+        }
+
+        const baseCount = state.textureType === "capsules" ? 3200 : 4600;
+        const count = Math.max(400, Math.floor(baseCount * state.density));
+        tctx.lineCap = "round";
+
+        for (let i = 0; i < count; i++) {
+          const color = PALETTE.colors[Math.floor(Math.random() * PALETTE.colors.length)];
+          const x = Math.random() * size;
+          const y = Math.random() * size;
+
+          tctx.fillStyle = color;
+          tctx.strokeStyle = color;
+
+          if (state.textureType === "capsules") {
+            const len = 9 + Math.random() * 13;
+            const lw = 2.5 + Math.random() * 1.8;
+            const ang = Math.random() * Math.PI * 2;
+            const dx = Math.cos(ang) * len * 0.5;
+            const dy = Math.sin(ang) * len * 0.5;
+            tctx.lineWidth = lw;
+
+            const drawAt = (ox, oy) => {
+              tctx.beginPath();
+              tctx.moveTo(x + ox - dx, y + oy - dy);
+              tctx.lineTo(x + ox + dx, y + oy + dy);
+              tctx.stroke();
+            };
+            drawAt(0, 0);
+            if (x < len) drawAt(size, 0);
+            if (x > size - len) drawAt(-size, 0);
+            if (y < len) drawAt(0, size);
+            if (y > size - len) drawAt(0, -size);
+          } else {
+            const r = 2.2 + Math.random() * 2.4;
+            const drawAt = (ox, oy) => {
+              tctx.beginPath();
+              tctx.arc(x + ox, y + oy, r, 0, Math.PI * 2);
+              tctx.fill();
+            };
+            drawAt(0, 0);
+            if (x < r * 2) drawAt(size, 0);
+            if (x > size - r * 2) drawAt(-size, 0);
+            if (y < r * 2) drawAt(0, size);
+            if (y > size - r * 2) drawAt(0, -size);
+          }
+        }
+        tileCanvas = c;
+      }
+
+      /* ==========================================================
+       * シームレスタイリング描画（回転対応）
+       * ========================================================== */
+      function drawTiledPattern(targetCtx, tile, ox, oy, w, h, angle = 0, cx = w * 0.5, cy = h * 0.5) {
+        if (!tile || tile.width <= 0) return;
+        const s = tile.width;
+
+        targetCtx.save();
+        if (angle !== 0) {
+          targetCtx.translate(cx, cy);
+          targetCtx.rotate(angle);
+          targetCtx.translate(-cx, -cy);
+        }
+
+        const wrapX = ((ox % s) + s) % s;
+        const wrapY = ((oy % s) + s) % s;
+        const pad = angle !== 0 ? Math.hypot(w, h) * 0.36 : 0;
+
+        for (let x = -pad + wrapX - s; x < w + pad; x += s) {
+          for (let y = -pad + wrapY - s; y < h + pad; y += s) {
+            targetCtx.drawImage(tile, Math.floor(x), Math.floor(y));
+          }
+        }
+        targetCtx.restore();
+      }
+
+      /* ==========================================================
+       * 浮遊オブジェクト初期化
+       * ========================================================== */
+      function initFloaters() {
+        floaters = [];
+        for (let i = 0; i < 6; i++) {
+          floaters.push({
+            rx: 0.22 + (i % 3) * 0.28,
+            ry: 0.32 + Math.floor(i / 3) * 0.36,
+            ampX: 0.08 + Math.random() * 0.07,
+            ampY: 0.1 + Math.random() * 0.08,
+            freqX: 0.6 + Math.random() * 0.6,
+            freqY: 0.5 + Math.random() * 0.7,
+            phase: Math.random() * Math.PI * 2,
+            radius: 34 + Math.random() * 20
+          });
+        }
+      }
+
+      /* ==========================================================
+       * シルエットパス定義（ぼかし・影・縁取りゼロの純粋な二値形状）
+       * ========================================================== */
+      function traceCapsule(pctx, x1, y1, x2, y2, radius) {
+        const ang = Math.atan2(y2 - y1, x2 - x1);
+        pctx.moveTo(x1 + Math.cos(ang + Math.PI * 0.5) * radius, y1 + Math.sin(ang + Math.PI * 0.5) * radius);
+        pctx.arc(x1, y1, radius, ang + Math.PI * 0.5, ang + Math.PI * 1.5);
+        pctx.arc(x2, y2, radius, ang - Math.PI * 0.5, ang + Math.PI * 0.5);
+        pctx.closePath();
+      }
+
+      function buildShapePath(pctx, mode, t, w, h) {
+        const baseScale = (Math.min(w, h) / 260) * state.objScale;
+
+        if (mode === "horse") {
+          const cycle = (t * 0.22) % 1;
+          const cx = -w * 0.2 + cycle * (w * 1.4);
+          const phase = t * 8.6;
+          const cy = h * 0.53 + Math.sin(phase * 2) * 8 * baseScale;
+
+          pctx.save();
+          pctx.translate(cx, cy);
+          pctx.scale(baseScale * 1.15, baseScale * 1.15);
+
+          pctx.ellipse(0, 0, 44, 19, Math.sin(phase) * 0.06, 0, Math.PI * 2);
+          pctx.moveTo(22, -10); pctx.lineTo(48, -46); pctx.lineTo(62, -36); pctx.lineTo(40, 12); pctx.closePath();
+          pctx.moveTo(46, -46); pctx.lineTo(76, -34); pctx.lineTo(70, -22); pctx.lineTo(45, -32); pctx.closePath();
+          pctx.moveTo(48, -45); pctx.lineTo(45, -60); pctx.lineTo(55, -46); pctx.closePath();
+
+          traceCapsule(pctx, -40, -6, -68, 4 + Math.sin(phase) * 10, 5.5);
+          traceCapsule(pctx, -68, 4 + Math.sin(phase) * 10, -84, 18 + Math.cos(phase) * 10, 4.5);
+
+          const addLeg = (ox, oy, a1, a2, r) => {
+            const x1 = ox + Math.sin(a1) * 27;
+            const y1 = oy + Math.cos(a1) * 27;
+            const x2 = x1 + Math.sin(a1 + a2) * 26;
+            const y2 = y1 + Math.cos(a1 + a2) * 26;
+            traceCapsule(pctx, ox, oy, x1, y1, r);
+            traceCapsule(pctx, x1, y1, x2, y2, r * 0.8);
+          };
+          addLeg(-28, 6, Math.sin(phase + 0.1) * 0.9 - 0.35, -Math.max(0, Math.cos(phase + 0.1)) * 1.1, 5.2);
+          addLeg(-20, 6, Math.sin(phase + 0.9) * 0.9 - 0.35, -Math.max(0, Math.cos(phase + 0.9)) * 1.1, 4.8);
+          addLeg(25, 4, Math.sin(phase + 2.2) * 0.95 + 0.25, Math.max(0, Math.sin(phase + 2.2)) * 1.0, 4.8);
+          addLeg(33, 4, Math.sin(phase + 3.0) * 0.95 + 0.25, Math.max(0, Math.sin(phase + 3.0)) * 1.0, 4.5);
+          pctx.restore();
+          return { cx, cy };
+        }
+
+        if (mode === "wolf") {
+          const cycle = (t * 0.25) % 1;
+          const cx = -w * 0.2 + cycle * (w * 1.4);
+          const phase = t * 9.8;
+          const cy = h * 0.53 + Math.sin(phase * 2) * 7 * baseScale;
+
+          pctx.save();
+          pctx.translate(cx, cy);
+          pctx.scale(baseScale * 1.18, baseScale * 1.18);
+
+          pctx.ellipse(0, 0, 40, 15, Math.sin(phase) * 0.08, 0, Math.PI * 2);
+          pctx.moveTo(18, -12); pctx.lineTo(44, -27); pctx.lineTo(54, -9); pctx.lineTo(30, 11); pctx.closePath();
+          pctx.moveTo(38, -28); pctx.lineTo(68, -23); pctx.lineTo(63, -12); pctx.lineTo(38, -11); pctx.closePath();
+          pctx.moveTo(40, -27); pctx.lineTo(37, -45); pctx.lineTo(49, -28); pctx.closePath();
+
+          traceCapsule(pctx, -36, -4, -60, -10 + Math.sin(phase) * 7, 5);
+          traceCapsule(pctx, -60, -10 + Math.sin(phase) * 7, -76, -2 + Math.cos(phase) * 8, 4);
+
+          const addLeg = (ox, oy, a1, a2, r) => {
+            const x1 = ox + Math.sin(a1) * 24;
+            const y1 = oy + Math.cos(a1) * 24;
+            const x2 = x1 + Math.sin(a1 + a2) * 23;
+            const y2 = y1 + Math.cos(a1 + a2) * 23;
+            traceCapsule(pctx, ox, oy, x1, y1, r);
+            traceCapsule(pctx, x1, y1, x2, y2, r * 0.78);
+          };
+          addLeg(-24, 6, Math.sin(phase + 0.2) * 0.85 - 0.3, -Math.max(0, Math.cos(phase + 0.2)) * 1.05, 4.8);
+          addLeg(-17, 6, Math.sin(phase + 2.8) * 0.85 - 0.3, -Math.max(0, Math.cos(phase + 2.8)) * 1.05, 4.4);
+          addLeg(20, 4, Math.sin(phase + 1.5) * 0.92 + 0.25, Math.max(0, Math.sin(phase + 1.5)) * 0.95, 4.4);
+          addLeg(27, 4, Math.sin(phase + 4.1) * 0.92 + 0.25, Math.max(0, Math.sin(phase + 4.1)) * 0.95, 4.1);
+          pctx.restore();
+          return { cx, cy };
+        }
+
+        if (mode === "fish") {
+          const cycle = (t * 0.19) % 1;
+          const cx = -w * 0.2 + cycle * (w * 1.4);
+          const cy = h * 0.5 + Math.sin(t * 2.1) * h * 0.12;
+          const wag = Math.sin(t * 8.0) * 15;
+
+          pctx.save();
+          pctx.translate(cx, cy);
+          pctx.scale(baseScale * 1.2, baseScale * 1.2);
+          pctx.ellipse(6, 0, 54, 25, Math.sin(t * 4) * 0.05, 0, Math.PI * 2);
+          pctx.moveTo(-40, 0);
+          pctx.lineTo(-82, -26 + wag);
+          pctx.lineTo(-70, wag * 0.5);
+          pctx.lineTo(-82, 26 + wag);
+          pctx.closePath();
+          pctx.moveTo(-10, -21);
+          pctx.quadraticCurveTo(8, -48, 26, -19);
+          pctx.closePath();
+          pctx.moveTo(-4, 19); pctx.lineTo(-20, 40); pctx.lineTo(14, 21); pctx.closePath();
+          pctx.restore();
+          return { cx, cy };
+        }
+
+        if (mode === "sphere") {
+          const cx = w * 0.5 + Math.sin(t * 0.9) * w * 0.18;
+          const cy = h * 0.5 + Math.cos(t * 1.1) * h * 0.1;
+          const r = Math.min(w, h) * 0.27 * state.objScale;
+          pctx.arc(cx, cy, r, 0, Math.PI * 2);
+          return { cx, cy };
+        }
+
+        if (mode === "ring") {
+          const cx = w * 0.5 + Math.sin(t * 0.85) * w * 0.22;
+          const cy = h * 0.5 + Math.sin(t * 1.7) * h * 0.15;
+          const outerR = Math.min(w, h) * 0.26 * state.objScale;
+          const innerR = outerR * 0.48;
+          pctx.arc(cx, cy, outerR, 0, Math.PI * 2, false);
+          pctx.arc(cx, cy, innerR, 0, Math.PI * 2, true);
+          return { cx, cy };
+        }
+
+        // 複数の浮遊体
+        const scale = (Math.min(w, h) / 480) * state.objScale;
+        for (let i = 0; i < floaters.length; i++) {
+          const f = floaters[i];
+          const x = w * f.rx + Math.sin(t * f.freqX + f.phase) * w * f.ampX;
+          const y = h * f.ry + Math.cos(t * f.freqY + f.phase) * h * f.ampY;
+          const r = f.radius * scale;
+          pctx.moveTo(x + r, y);
+          pctx.arc(x, y, r, 0, Math.PI * 2);
+        }
+        return { cx: w * 0.5, cy: h * 0.5 };
+      }
+
+      /* ==========================================================
+       * メインフレーム描画（背景・前景で同一タイル使用）
+       * ========================================================== */
+      function renderFrame() {
+        if (!ctx || !tileCanvas || state.width <= 0 || state.height <= 0) return;
+        const w = state.width;
+        const h = state.height;
+
+        // NaNガード
+        if (!Number.isFinite(state.fgOffsetX)) state.fgOffsetX = 0;
+        if (!Number.isFinite(state.fgOffsetY)) state.fgOffsetY = 0;
+        if (!Number.isFinite(state.time)) state.time = 0;
+
+        // 1. 背景レイヤー
+        drawTiledPattern(ctx, tileCanvas, state.bgOffsetX, state.bgOffsetY, w, h, 0);
+
+        // 2. 前景クリップ＆同一タイル別オフセット描画
+        ctx.save();
+        ctx.beginPath();
+        const anchor = buildShapePath(ctx, state.mode, state.time, w, h);
+        ctx.clip(state.mode === "ring" ? "evenodd" : "nonzero");
+
+        const rot = (state.mode === "sphere" || state.mode === "ring") ? state.fgAngle : 0;
+        drawTiledPattern(ctx, tileCanvas, state.fgOffsetX, state.fgOffsetY, w, h, rot, anchor.cx, anchor.cy);
+        ctx.restore();
+
+        // 3. ガイド枠（押している間だけアウトライン表示）
+        if (state.showGuide) {
+          ctx.save();
+          ctx.beginPath();
+          buildShapePath(ctx, state.mode, state.time, w, h);
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.92)";
+          ctx.lineWidth = Math.max(1.8, Math.min(w, h) * 0.004);
+          ctx.setLineDash([6, 4]);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      /* ==========================================================
+       * キャンバスサイズ同期（DPR対応・0サイズガード）
+       * ========================================================== */
+      function resizeCanvas() {
+        if (!ui.stageArea || !canvas) return;
+        const rect = ui.stageArea.getBoundingClientRect();
+        const w = Math.max(320, Math.floor(rect.width));
+        const h = Math.max(200, Math.floor(rect.height));
+
+        // 描画負荷を抑えつつクッキリ表示
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        state.width = Math.floor(w * dpr);
+        state.height = Math.floor(h * dpr);
+        canvas.width = state.width;
+        canvas.height = state.height;
+
+        renderFrame();
+      }
+
+      /* ==========================================================
+       * アニメーションループ
+       * ========================================================== */
+      function loop(now) {
+        rafId = requestAnimationFrame(loop);
+
+        const rawDt = lastTime ? (now - lastTime) / 1000 : 0.016;
+        lastTime = now;
+        const dt = Math.max(0.001, Math.min(rawDt, 0.05));
+
+        if (state.playing) {
+          state.time += dt * state.travelSpeed;
+          // 内部テクスチャを動かして運動境界を鮮明に出現させる
+          state.fgOffsetX += 115 * state.innerSpeed * dt;
+          state.fgOffsetY -= 42 * state.innerSpeed * dt;
+          state.fgAngle += 0.9 * state.innerSpeed * dt;
+
+          try {
+            renderFrame();
+          } catch (err) {
+            showToast("描画エラーを回復しました", true);
+          }
+        }
+      }
+
+      function togglePlayPause() {
+        state.playing = !state.playing;
+        updateStatusUI();
+        if (!state.playing) {
+          showToast("静止中：背景と完全に同化しています");
+        }
+      }
+
+      /* ==========================================================
+       * PNG保存（静止画での完全消滅を確認）
+       * ========================================================== */
+      function savePNG() {
+        try {
+          // ガイドが表示中なら一時的に外して純粋なフレームを保存
+          const prevGuide = state.showGuide;
+          state.showGuide = false;
+          renderFrame();
+
+          canvas.toBlob((blob) => {
+            state.showGuide = prevGuide;
+            if (!blob) {
+              showToast("PNG生成に失敗しました", true);
+              return;
+            }
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `camouflage-${state.mode}-${Date.now()}.png`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            showToast("PNG保存完了（静止画で消滅を確認）");
+          }, "image/png");
+        } catch (err) {
+          showToast("PNG保存エラー", true);
+        }
+      }
+
+      /* ==========================================================
+       * WebM録画（MediaRecorder 安全フォールバック付き）
+       * ========================================================== */
+      function getSupportedMimeType() {
+        if (typeof MediaRecorder === "undefined" || typeof MediaRecorder.isTypeSupported !== "function") {
+          return null;
+        }
+        const types = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
+        return types.find((t) => MediaRecorder.isTypeSupported(t)) || null;
+      }
+
+      function stopRecording() {
+        if (!isRecording) return;
+        isRecording = false;
+        if (recInterval) {
+          clearInterval(recInterval);
+          recInterval = null;
+        }
+        try {
+          if (mediaRecorder && mediaRecorder.state !== "inactive") {
+            mediaRecorder.stop();
+          }
+        } catch (err) {
+          showToast("録画停止エラー", true);
+        }
+        ui.recordBtn.classList.remove("recording");
+        ui.recordBtn.textContent = "● WebM録画";
+        updateStatusUI();
+      }
+
+      function toggleRecording() {
+        if (isRecording) {
+          stopRecording();
+          return;
+        }
+        const mimeType = getSupportedMimeType();
+        if (!mimeType || typeof canvas.captureStream !== "function") {
+          showToast("このブラウザはWebM録画非対応です", true);
+          return;
+        }
+        if (!state.playing) {
+          state.playing = true;
+          updateStatusUI();
+        }
+        try {
+          recordedChunks = [];
+          recordStream = canvas.captureStream(60);
+          mediaRecorder = new MediaRecorder(recordStream, {
+            mimeType,
+            videoBitsPerSecond: 8_000_000
+          });
+
+          mediaRecorder.ondataavailable = (e) => {
+            if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+          };
+
+          mediaRecorder.onstop = () => {
+            try {
+              const blob = new Blob(recordedChunks, { type: mimeType });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement("a");
+              a.href = url;
+              a.download = `camouflage-${state.mode}-${Date.now()}.webm`;
+              document.body.appendChild(a);
+              a.click();
+              document.body.removeChild(a);
+              setTimeout(() => URL.revokeObjectURL(url), 1000);
+              showToast("WebM動画を保存しました");
+            } catch (err) {
+              showToast("動画保存に失敗しました", true);
+            } finally {
+              if (recordStream) {
+                recordStream.getTracks().forEach((tr) => tr.stop());
+                recordStream = null;
+              }
+              recordedChunks = [];
+            }
+          };
+
+          mediaRecorder.start(100);
+          isRecording = true;
+          recStartTime = performance.now();
+          ui.recordBtn.classList.add("recording");
+          ui.recordBtn.textContent = "■ 停止 (0.0s)";
+          updateStatusUI();
+
+          recInterval = setInterval(() => {
+            const sec = (performance.now() - recStartTime) / 1000;
+            ui.recordBtn.textContent = `■ 停止 (${sec.toFixed(1)}s)`;
+          }, 100);
+        } catch (err) {
+          showToast("録画開始に失敗しました", true);
+          stopRecording();
+        }
+      }
+
+      /* ==========================================================
+       * 初期化
+       * ========================================================== */
+      function init() {
+        canvas = document.getElementById("artCanvas");
+        ctx = canvas ? canvas.getContext("2d") : null;
+
+        ui = {
+          stageArea: document.getElementById("stageArea"),
+          toastMsg: document.getElementById("toastMsg"),
+          statusBadge: document.getElementById("statusBadge"),
+          statusText: document.getElementById("statusText"),
+          modeSelect: document.getElementById("modeSelect"),
+          textureSelect: document.getElementById("textureSelect"),
+          innerSpeed: document.getElementById("innerSpeed"),
+          innerSpeedVal: document.getElementById("innerSpeedVal"),
+          travelSpeed: document.getElementById("travelSpeed"),
+          travelSpeedVal: document.getElementById("travelSpeedVal"),
+          densityRange: document.getElementById("densityRange"),
+          densityVal: document.getElementById("densityVal"),
+          sizeRange: document.getElementById("sizeRange"),
+          sizeVal: document.getElementById("sizeVal"),
+          playPauseBtn: document.getElementById("playPauseBtn"),
+          guideBtn: document.getElementById("guideBtn"),
+          regenBtn: document.getElementById("regenBtn"),
+          recordBtn: document.getElementById("recordBtn"),
+          pngBtn: document.getElementById("pngBtn")
+        };
+
+        if (!canvas || !ctx) {
+          showToast("Canvas初期化失敗", true);
+          return;
+        }
+
+        // イベント設定
+        ui.stageArea.addEventListener("click", togglePlayPause);
+        ui.playPauseBtn.addEventListener("click", togglePlayPause);
+
+        const guideOn = (e) => {
+          if (e && e.cancelable) e.preventDefault();
+          state.showGuide = true;
+          ui.guideBtn.classList.add("active");
+          renderFrame();
+        };
+        const guideOff = () => {
+          if (!state.showGuide) return;
+          state.showGuide = false;
+          ui.guideBtn.classList.remove("active");
+          renderFrame();
+        };
+        ui.guideBtn.addEventListener("pointerdown", guideOn);
+        window.addEventListener("pointerup", guideOff);
+        window.addEventListener("pointercancel", guideOff);
+
+        ui.modeSelect.addEventListener("change", (e) => {
+          state.mode = e.target.value;
+          renderFrame();
+        });
+
+        ui.textureSelect.addEventListener("change", (e) => {
+          state.textureType = e.target.value;
+          buildSeamlessTile();
+          renderFrame();
+        });
+
+        ui.innerSpeed.addEventListener("input", (e) => {
+          state.innerSpeed = Number(e.target.value);
+          ui.innerSpeedVal.textContent = `${state.innerSpeed.toFixed(1)}x`;
+        });
+
+        ui.travelSpeed.addEventListener("input", (e) => {
+          state.travelSpeed = Number(e.target.value);
+          ui.travelSpeedVal.textContent = `${state.travelSpeed.toFixed(1)}x`;
+        });
+
+        ui.densityRange.addEventListener("input", (e) => {
+          state.density = Number(e.target.value);
+          ui.densityVal.textContent = `${state.density.toFixed(1)}x`;
+          buildSeamlessTile();
+          renderFrame();
+        });
+
+        ui.sizeRange.addEventListener("input", (e) => {
+          state.objScale = Number(e.target.value);
+          ui.sizeVal.textContent = `${state.objScale.toFixed(2)}x`;
+          renderFrame();
+        });
+
+        ui.regenBtn.addEventListener("click", () => {
+          buildSeamlessTile();
+          renderFrame();
+          showToast("テクスチャを再生成しました");
+        });
+
+        ui.recordBtn.addEventListener("click", toggleRecording);
+        ui.pngBtn.addEventListener("click", savePNG);
+
+        window.addEventListener("keydown", (e) => {
+          if (e.code === "Space" && e.target.tagName !== "SELECT" && e.target.tagName !== "INPUT") {
+            e.preventDefault();
+            togglePlayPause();
+          }
+        });
+
+        window.addEventListener("resize", resizeCanvas);
+        window.addEventListener("beforeunload", () => {
+          if (rafId) cancelAnimationFrame(rafId);
+          if (isRecording) stopRecording();
+        });
+
+        initFloaters();
+        buildSeamlessTile();
+        resizeCanvas();
+        updateStatusUI();
+
+        lastTime = performance.now();
+        loop(lastTime);
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
