@@ -1,25 +1,24 @@
-```html
+
 <!DOCTYPE html>
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Motion Camo + 3D - 運動錯視＆ステレオグラム</title>
+  <title>Motion Camo Studio - 運動錯視（モーション・カモフラージュ）</title>
   <style>
     :root {
-      --bg-app: #0a0c12;
-      --bg-panel: #121620;
-      --bg-ctrl: #1a2030;
-      --border: #28324a;
+      --bg-app: #080b12;
+      --bg-panel: #101522;
+      --bg-card: #182033;
+      --bg-input: #0e1320;
+      --border: #26324d;
       --text-main: #f1f5f9;
       --text-sub: #94a3b8;
-      --accent: #38bdf8;
-      --accent-dark: #0284c7;
-      --accent-purple: #a855f7;
+      --cyan: #38bdf8;
+      --cyan-dark: #0284c7;
       --emerald: #10b981;
-      --amber: #f59e0b;
       --danger: #ef4444;
-      --font: "Inter", "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", system-ui, -apple-system, sans-serif;
+      --font: "Inter", "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", system-ui, -apple-system, sans-serif;
     }
 
     * {
@@ -41,7 +40,7 @@
       -webkit-user-select: none;
     }
 
-    .app-shell {
+    .app {
       display: flex;
       flex-direction: column;
       width: 100%;
@@ -51,10 +50,10 @@
       padding-bottom: env(safe-area-inset-bottom, 0px);
     }
 
-    /* 極薄単一行ヘッダー (34px) */
-    .app-header {
+    /* 極薄ヘッダー */
+    .header {
       flex-shrink: 0;
-      height: 34px;
+      height: 36px;
       padding: 0 10px;
       background: var(--bg-panel);
       border-bottom: 1px solid var(--border);
@@ -68,7 +67,7 @@
       display: flex;
       align-items: center;
       gap: 6px;
-      font-size: clamp(11px, 3vw, 13px);
+      font-size: clamp(12px, 3vw, 13.5px);
       font-weight: 700;
       letter-spacing: 0.02em;
       white-space: nowrap;
@@ -76,19 +75,19 @@
       text-overflow: ellipsis;
     }
 
-    .header-meta {
+    .header-right {
       display: flex;
       align-items: center;
       gap: 6px;
       flex-shrink: 0;
     }
 
-    .fps-chip {
+    .fps-badge {
       font-size: 10px;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
       color: var(--text-sub);
-      background: var(--bg-ctrl);
+      background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: 6px;
       padding: 1px 6px;
@@ -99,42 +98,40 @@
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      padding: 1px 7px;
+      padding: 1px 8px;
       border-radius: 999px;
-      background: rgba(16, 185, 129, 0.14);
-      border: 1px solid rgba(16, 185, 129, 0.45);
-      color: #6ee7b7;
       font-size: 10px;
       font-weight: 700;
       line-height: 1.5;
       white-space: nowrap;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: #6ee7b7;
     }
-
     .status-badge.paused {
-      background: rgba(168, 85, 247, 0.18);
-      border-color: rgba(168, 85, 247, 0.55);
-      color: #e9d5ff;
+      background: rgba(56, 189, 248, 0.15);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #bae6fd;
     }
-
     .status-badge.recording {
-      background: rgba(239, 68, 68, 0.18);
-      border-color: rgba(239, 68, 68, 0.65);
+      background: rgba(239, 68, 68, 0.2);
+      border-color: rgba(239, 68, 68, 0.7);
       color: #fca5a5;
     }
 
-    .dot {
+    .status-dot {
       width: 6px;
       height: 6px;
       border-radius: 50%;
       background: var(--emerald);
     }
-    .status-badge.paused .dot { background: var(--accent-purple); }
-    .status-badge.recording .dot {
+    .status-badge.paused .status-dot { background: var(--cyan); }
+    .status-badge.recording .status-dot {
       background: var(--danger);
-      animation: pulse 0.9s infinite;
+      animation: blink 0.9s infinite;
     }
 
-    @keyframes pulse {
+    @keyframes blink {
       0%, 100% { opacity: 1; }
       50% { opacity: 0.3; }
     }
@@ -148,13 +145,13 @@
       overflow: hidden;
     }
 
-    /* キャンバスステージ */
+    /* 伸縮キャンバスステージ */
     .stage {
       flex: 1 1 auto;
       min-height: 180px;
       width: 100%;
       position: relative;
-      background: #05060a;
+      background: #05070d;
       overflow: hidden;
       cursor: pointer;
     }
@@ -167,119 +164,163 @@
       display: block;
     }
 
-    /* トースト通知 */
-    .toast-msg {
+    .toast {
       position: absolute;
-      bottom: 8px;
+      bottom: 10px;
       left: 50%;
       transform: translateX(-50%);
-      padding: 4px 10px;
+      padding: 5px 12px;
       border-radius: 999px;
       background: rgba(15, 23, 42, 0.92);
       border: 1px solid rgba(56, 189, 248, 0.5);
       color: #e0f2fe;
-      font-size: 10px;
+      font-size: 10.5px;
       font-weight: 600;
       white-space: nowrap;
       pointer-events: none;
       opacity: 0;
       transition: opacity 0.18s ease;
       z-index: 10;
+      max-width: calc(100% - 20px);
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
-    .toast-msg.show { opacity: 1; }
-    .toast-msg.err {
+    .toast.show { opacity: 1; }
+    .toast.err {
       border-color: rgba(239, 68, 68, 0.75);
       color: #fecaca;
     }
 
-    /* 下部コンパクト操作デッキ（スクロールなし） */
-    .control-deck {
+    .overlay-hint {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(8, 11, 18, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: rgba(241, 245, 249, 0.85);
+      font-size: 9.5px;
+      font-weight: 600;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    /* 2タブ式コントロールデッキ */
+    .deck {
       flex-shrink: 0;
       background: var(--bg-panel);
       border-top: 1px solid var(--border);
-      padding: 5px 6px;
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      padding: 6px 8px 8px;
+      gap: 6px;
     }
 
-    .grid-2 {
+    .tab-bar {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 5px;
+      background: var(--bg-input);
+      padding: 3px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      height: 30px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-sub);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: background 0.15s, color 0.15s;
+    }
+    .tab-btn.active {
+      background: var(--bg-card);
+      color: var(--text-main);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .tab-panel {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .tab-panel.active {
+      display: flex;
+    }
+
+    .row-2 {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 4px;
+      gap: 6px;
     }
 
-    .grid-3 {
+    .row-3 {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 4px;
+      gap: 6px;
     }
 
-    .grid-sirds {
+    .row-play {
       display: grid;
-      grid-template-columns: 0.95fr 0.9fr 1.25fr 0.85fr;
-      gap: 4px;
-      align-items: stretch;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 6px;
     }
 
-    .grid-actions-1 {
-      display: grid;
-      grid-template-columns: 1.15fr 1.1fr 1fr;
-      gap: 4px;
-    }
-
-    .grid-actions-2 {
-      display: grid;
-      grid-template-columns: 1.15fr 0.95fr 0.9fr 0.85fr;
-      gap: 4px;
-    }
-
-    .ctrl-box {
-      background: var(--bg-ctrl);
+    .field {
+      background: var(--bg-card);
       border: 1px solid var(--border);
-      border-radius: 7px;
-      padding: 2px 6px;
+      border-radius: 8px;
+      padding: 4px 8px;
       display: flex;
       flex-direction: column;
       justify-content: center;
-      gap: 1px;
+      gap: 2px;
       min-width: 0;
     }
 
-    .ctrl-label {
+    .field-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: clamp(9px, 2.35vw, 10px);
-      color: var(--text-sub);
+      font-size: 10px;
       font-weight: 600;
-      line-height: 1.15;
+      color: var(--text-sub);
       white-space: nowrap;
     }
 
-    .ctrl-val {
-      color: var(--accent);
+    .field-val {
+      color: var(--cyan);
       font-variant-numeric: tabular-nums;
       font-weight: 700;
     }
 
-    .ctrl-val.purple {
-      color: var(--accent-purple);
-    }
-
-    select {
+    select, input[type="text"] {
       width: 100%;
-      height: 20px;
+      height: 24px;
       background: transparent;
       color: var(--text-main);
       border: none;
-      font-family: inherit;
-      font-size: clamp(9.5px, 2.5vw, 11px);
-      font-weight: 600;
       outline: none;
-      cursor: pointer;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
     }
-
+    input[type="text"] {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    input[type="text"]::placeholder { color: #64748b; }
     select option {
       background: var(--bg-panel);
       color: var(--text-main);
@@ -289,313 +330,238 @@
       -webkit-appearance: none;
       appearance: none;
       width: 100%;
-      height: 14px;
+      height: 18px;
       background: transparent;
       cursor: pointer;
-      outline: none;
     }
-
     input[type="range"]::-webkit-slider-runnable-track {
       width: 100%;
       height: 4px;
-      background: #2e3a54;
+      background: #2e3b59;
       border-radius: 999px;
     }
-
     input[type="range"]::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
-      width: 12px;
-      height: 12px;
+      width: 14px;
+      height: 14px;
       border-radius: 50%;
-      background: var(--accent);
-      border: 2px solid #0a0c12;
-      margin-top: -4px;
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+      background: var(--cyan);
+      border: 2px solid var(--bg-app);
+      margin-top: -5px;
     }
-
-    input[type="range"].purple::-webkit-slider-thumb {
-      background: var(--accent-purple);
-    }
-
     input[type="range"]::-moz-range-track {
       width: 100%;
       height: 4px;
-      background: #2e3a54;
+      background: #2e3b59;
       border-radius: 999px;
     }
-
     input[type="range"]::-moz-range-thumb {
-      width: 12px;
-      height: 12px;
+      width: 14px;
+      height: 14px;
       border-radius: 50%;
-      background: var(--accent);
-      border: 2px solid #0a0c12;
+      background: var(--cyan);
+      border: 2px solid var(--bg-app);
     }
 
-    input[type="range"].purple::-moz-range-thumb {
-      background: var(--accent-purple);
-    }
-
-    button {
+    .btn {
       appearance: none;
-      height: 29px;
-      padding: 0 5px;
-      border-radius: 7px;
+      height: 36px;
+      padding: 0 8px;
+      border-radius: 8px;
       border: 1px solid var(--border);
-      background: var(--bg-ctrl);
+      background: var(--bg-card);
       color: var(--text-main);
       font-family: inherit;
-      font-size: clamp(9px, 2.4vw, 11px);
+      font-size: 11px;
       font-weight: 700;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 3px;
+      gap: 4px;
       cursor: pointer;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      transition: background 0.12s, border-color 0.12s, transform 0.06s;
+      transition: transform 0.06s, border-color 0.12s, background 0.12s;
+    }
+    .btn:active { transform: scale(0.97); }
+
+    .btn-play {
+      background: var(--cyan-dark);
+      border-color: var(--cyan);
+      color: #fff;
+    }
+    .btn-play.paused {
+      background: #1e293b;
+      border-color: #64748b;
     }
 
-    button:active {
-      transform: scale(0.97);
-    }
-
-    .btn-primary {
-      background: var(--accent-dark);
-      border-color: var(--accent);
-      color: #ffffff;
-    }
-
-    .btn-primary.paused {
-      background: #7e22ce;
-      border-color: var(--accent-purple);
-      color: #ffffff;
-    }
-
-    .btn-sirds.active {
-      background: rgba(168, 85, 247, 0.25);
-      border-color: var(--accent-purple);
-      color: #e9d5ff;
-    }
-
-    .btn-guide.active {
-      background: rgba(56, 189, 248, 0.25);
-      border-color: var(--accent);
-      color: #ffffff;
-    }
-
-    .btn-lock.active {
-      background: rgba(16, 185, 129, 0.22);
+    .btn-toggle.active {
+      background: rgba(16, 185, 129, 0.2);
       border-color: var(--emerald);
       color: #6ee7b7;
+    }
+
+    .btn-hold.active {
+      background: rgba(56, 189, 248, 0.25);
+      border-color: var(--cyan);
+      color: #fff;
     }
 
     .btn-rec {
       background: #991b1b;
       border-color: #dc2626;
-      color: #ffffff;
+      color: #fff;
     }
-
     .btn-rec.recording {
       background: var(--danger);
       border-color: #f87171;
     }
 
-    .btn-random {
-      background: rgba(139, 92, 246, 0.2);
-      border-color: rgba(139, 92, 246, 0.55);
-      color: #ddd6fe;
-    }
-
-    /* PC横画面レイアウト（min-width: 900px） */
+    /* PC横画面レイアウト（900px以上：左キャンバス＋右サイドバー） */
     @media (min-width: 900px) {
-      .workspace {
-        flex-direction: row;
-      }
-
-      .stage {
-        height: 100%;
-      }
-
-      .control-deck {
+      .workspace { flex-direction: row; }
+      .stage { height: 100%; }
+      .deck {
         width: 316px;
         height: 100%;
         border-top: none;
         border-left: 1px solid var(--border);
         padding: 12px;
-        gap: 9px;
-        justify-content: flex-start;
+        gap: 10px;
       }
-
-      .grid-2, .grid-3, .grid-sirds, .grid-actions-1, .grid-actions-2 {
-        gap: 7px;
-      }
-
-      .grid-3 {
-        grid-template-columns: 1fr;
-      }
-
-      .grid-sirds {
-        grid-template-columns: 1fr 1fr;
-      }
-
-      .ctrl-box {
-        padding: 6px 9px;
-        border-radius: 9px;
-      }
-
-      select {
-        height: 24px;
-        font-size: 12px;
-      }
-
-      button {
-        height: 34px;
-        font-size: 11.5px;
-        border-radius: 9px;
-      }
+      .tab-panel { gap: 10px; }
+      .row-3 { grid-template-columns: 1fr; }
+      .btn { height: 38px; font-size: 12px; }
     }
   </style>
 </head>
 <body>
-  <div class="app-shell">
-    <!-- 極薄単一行ヘッダー -->
-    <header class="app-header">
+  <div class="app">
+    <!-- 極薄ヘッダー -->
+    <header class="header">
       <div class="brand">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#a855f7" stroke-width="2.4" stroke-linecap="round">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round">
           <path d="M4 17l6-6M12 19l7-7M5 9l4-4M14 7l3-3"/>
         </svg>
-        <span>Motion Camo + 3D</span>
+        <span>Motion Camo Studio</span>
       </div>
-      <div class="header-meta">
-        <span id="fpsChip" class="fps-chip">-- FPS</span>
+      <div class="header-right">
+        <span id="fpsBadge" class="fps-badge">-- FPS</span>
         <div id="statusBadge" class="status-badge">
-          <span class="dot"></span>
+          <span class="status-dot"></span>
           <span id="statusText">再生中</span>
         </div>
       </div>
     </header>
 
     <div class="workspace">
-      <!-- キャンバスステージ -->
-      <main id="stageArea" class="stage" title="タップで再生 / 一時停止">
-        <div id="toastMsg" class="toast-msg"></div>
+      <!-- 伸縮キャンバスステージ -->
+      <main id="stage" class="stage" title="タップで再生 / 一時停止">
+        <div class="overlay-hint">画面タップ / Space で再生・停止</div>
+        <div id="toast" class="toast"></div>
         <canvas id="artCanvas"></canvas>
       </main>
 
-      <!-- コンパクト操作デッキ -->
-      <section class="control-deck" aria-label="設定パネル">
-        <!-- 行1：モーション対象 & 背景パターン -->
-        <div class="grid-2">
-          <div class="ctrl-box">
-            <label class="ctrl-label" for="modeSelect">モーション対象</label>
-            <select id="modeSelect">
-              <option value="horse" selected>疾走する馬</option>
-              <option value="wolf">走る狼</option>
-              <option value="fish">泳ぐ魚</option>
-              <option value="sphere">回転する球体</option>
-              <option value="ring">漂うリング</option>
-              <option value="multi">複数の浮遊オブジェクト</option>
-            </select>
-          </div>
-          <div class="ctrl-box">
-            <label class="ctrl-label" for="bgPatternSelect">背景パターン</label>
-            <select id="bgPatternSelect">
-              <option value="counter" selected>逆走・相対運動</option>
-              <option value="static">静止</option>
-              <option value="left">左へ流れる</option>
-              <option value="right">右へ流れる</option>
-              <option value="diagonal">斜めスクロール</option>
-              <option value="wave">上下ウェーブ</option>
-              <option value="dynamicNoise">動的ノイズ</option>
-            </select>
-          </div>
-        </div>
+      <!-- 2タブ式コントロールデッキ -->
+      <aside class="deck" aria-label="コントロールパネル">
+        <nav class="tab-bar" role="tablist">
+          <button type="button" class="tab-btn active" data-tab="basic" role="tab" aria-selected="true">基本</button>
+          <button type="button" class="tab-btn" data-tab="export" role="tab" aria-selected="false">調整・出力</button>
+        </nav>
 
-        <!-- 行2：テクスチャ & 配色テーマ -->
-        <div class="grid-2">
-          <div class="ctrl-box">
-            <label class="ctrl-label" for="textureSelect">テクスチャ</label>
-            <select id="textureSelect">
-              <option value="capsules" selected>棒状カプセル</option>
-              <option value="dots">ランダムドット</option>
-              <option value="noise">細密ノイズ</option>
-            </select>
+        <!-- タブ1：基本 -->
+        <section id="tab-basic" class="tab-panel active" role="tabpanel">
+          <div class="row-play">
+            <button id="playPauseBtn" type="button" class="btn btn-play">⏸ 一時停止</button>
+            <button id="centerLockBtn" type="button" class="btn btn-toggle">⊕ 中央固定</button>
           </div>
-          <div class="ctrl-box">
-            <label class="ctrl-label" for="themeSelect">配色テーマ</label>
-            <select id="themeSelect">
-              <option value="video" selected>動画風（青紫・緑）</option>
-              <option value="mono">モノクロ</option>
-              <option value="neon">ネオン</option>
-              <option value="earth">アース</option>
-            </select>
-          </div>
-        </div>
-
-        <!-- 行3：中の動き・移動速度・密度 -->
-        <div class="grid-3">
-          <div class="ctrl-box">
-            <div class="ctrl-label">
-              <label for="innerSpeed">中の動き</label>
-              <span id="innerSpeedVal" class="ctrl-val">120%</span>
+          <div class="row-2">
+            <div class="field">
+              <label class="field-head" for="motionTarget">モーション対象</label>
+              <select id="motionTarget">
+                <option value="horse" selected>疾走する馬</option>
+                <option value="wolf">走る狼</option>
+                <option value="fish">泳ぐ魚</option>
+                <option value="sphere">球体</option>
+                <option value="ring">リング</option>
+                <option value="multi">複数の浮遊物</option>
+                <option value="text">カスタム文字</option>
+              </select>
             </div>
-            <input id="innerSpeed" type="range" min="0" max="200" step="5" value="120" />
-          </div>
-          <div class="ctrl-box">
-            <div class="ctrl-label">
-              <label for="bgSpeed">移動速度</label>
-              <span id="bgSpeedVal" class="ctrl-val">100%</span>
+            <div class="field">
+              <label class="field-head" for="bgPattern">背景パターン</label>
+              <select id="bgPattern">
+                <option value="counter" selected>逆走・相対運動</option>
+                <option value="static">静止</option>
+                <option value="left">左へ流れる</option>
+                <option value="right">右へ流れる</option>
+                <option value="diagonal">斜めスクロール</option>
+                <option value="wave">上下ウェーブ</option>
+                <option value="dynamicNoise">動的ノイズ</option>
+              </select>
             </div>
-            <input id="bgSpeed" type="range" min="0" max="200" step="5" value="100" />
           </div>
-          <div class="ctrl-box">
-            <div class="ctrl-label">
-              <label for="densitySlider">密度</label>
-              <span id="densityVal" class="ctrl-val">100%</span>
+          <div class="row-2">
+            <div class="field">
+              <label class="field-head" for="textureType">テクスチャ</label>
+              <select id="textureType">
+                <option value="capsules" selected>棒状カプセル</option>
+                <option value="dots">ランダムドット</option>
+                <option value="noise">細密ノイズ</option>
+              </select>
             </div>
-            <input id="densitySlider" type="range" min="40" max="160" step="10" value="100" />
-          </div>
-        </div>
-
-        <!-- 行4：ステレオグラム（SIRDS）設定 -->
-        <div class="grid-sirds">
-          <button id="sirdsBtn" class="btn-sirds active" title="一時停止時にステレオグラム立体視を生成">🧊 停止時3D</button>
-          <div class="ctrl-box">
-            <label class="ctrl-label" for="sirdsModeSelect">立体視法</label>
-            <select id="sirdsModeSelect">
-              <option value="parallel" selected>平行法</option>
-              <option value="cross">交差法</option>
-            </select>
-          </div>
-          <div class="ctrl-box">
-            <div class="ctrl-label">
-              <label for="sirdsDepth">立体感</label>
-              <span id="sirdsDepthVal" class="ctrl-val purple">24px</span>
+            <div class="field">
+              <label class="field-head" for="customText">カスタム文字（1〜8字）</label>
+              <input id="customText" type="text" maxlength="8" value="走る馬" placeholder="例：見えた？" />
             </div>
-            <input id="sirdsDepth" class="purple" type="range" min="8" max="42" step="2" value="24" />
           </div>
-          <button id="guideDotsBtn" class="btn-sirds active" title="一時停止中の上部に焦点合わせ用の白丸を表示">•• ガイド点</button>
-        </div>
+        </section>
 
-        <!-- 行5：再生/一時停止・ガイド枠・中央固定 -->
-        <div class="grid-actions-1">
-          <button id="playPauseBtn" class="btn-primary">⏸ 一時停止</button>
-          <button id="guideBtn" class="btn-guide">◎ ガイド枠長押し</button>
-          <button id="centerLockBtn" class="btn-lock" title="対象物を中央に固定して背景だけ動かす">⊕ 中央固定</button>
-        </div>
-
-        <!-- 行6：WebM録画・PNG保存・ランダム・リセット -->
-        <div class="grid-actions-2">
-          <button id="recordBtn" class="btn-rec">● WebM録画</button>
-          <button id="pngBtn">⬇ PNG保存</button>
-          <button id="randomBtn" class="btn-random">🎲 ランダム</button>
-          <button id="resetBtn">↺ リセット</button>
-        </div>
-      </section>
+        <!-- タブ2：調整・出力 -->
+        <section id="tab-export" class="tab-panel" role="tabpanel">
+          <div class="row-2">
+            <div class="field">
+              <label class="field-head" for="colorTheme">カラーテーマ</label>
+              <select id="colorTheme">
+                <option value="neonBlue" selected>ネオンブルー</option>
+                <option value="mono">モノクロ</option>
+                <option value="emerald">エメラルド</option>
+                <option value="warm">ウォーム</option>
+              </select>
+            </div>
+            <button id="outlineGuideBtn" type="button" class="btn btn-hold" style="height: 100%; min-height: 44px;">◎ 輪郭ガイド（長押し）</button>
+          </div>
+          <div class="row-3">
+            <div class="field">
+              <div class="field-head">
+                <label for="innerSpeed">中の動き</label>
+                <span id="innerSpeedVal" class="field-val">120%</span>
+              </div>
+              <input id="innerSpeed" type="range" min="0" max="200" step="5" value="120" />
+            </div>
+            <div class="field">
+              <div class="field-head">
+                <label for="bgSpeed">移動速度</label>
+                <span id="bgSpeedVal" class="field-val">100%</span>
+              </div>
+              <input id="bgSpeed" type="range" min="0" max="200" step="5" value="100" />
+            </div>
+            <div class="field">
+              <div class="field-head">
+                <label for="density">密度</label>
+                <span id="densityVal" class="field-val">100%</span>
+              </div>
+              <input id="density" type="range" min="40" max="160" step="10" value="100" />
+            </div>
+          </div>
+          <div class="row-2">
+            <button id="pngBtn" type="button" class="btn">⬇ PNG保存</button>
+            <button id="recordBtn" type="button" class="btn btn-rec">● WebM録画</button>
+          </div>
+        </section>
+      </aside>
     </div>
   </div>
 
@@ -604,56 +570,69 @@
       "use strict";
 
       /* ==========================================================
-       * 配色テーマ定義
-       * 動画風：深い黒背景に高密度な青・紫・シアン・エメラルド
+       * 1. カラーテーマ & 状態管理（State）
        * ========================================================== */
-      const THEMES = {
-        video: {
-          bg: "#070911",
+      const COLOR_THEMES = {
+        neonBlue: {
+          bg: "#060810",
           colors: [
-            "#1d4ed8", "#2563eb", "#3b82f6", // ブルー
-            "#4f46e5", "#7c3aed", "#9333ea", // パープル・インディゴ
-            "#06b6d4", "#22d3ee", "#38bdf8", // シアン
-            "#059669", "#10b981", "#34d399", // エメラルド
-            "#0f172a"                        // ディープダーク
+            "#1d4ed8", "#2563eb", "#3b82f6",
+            "#4f46e5", "#7c3aed", "#9333ea",
+            "#06b6d4", "#22d3ee", "#38bdf8",
+            "#059669", "#10b981", "#34d399",
+            "#0f172a"
           ]
         },
         mono: {
-          bg: "#080808",
-          colors: ["#ffffff", "#e2e8f0", "#94a3b8", "#64748b", "#334155", "#f8fafc"]
+          bg: "#0b0d12",
+          colors: [
+            "#f8fafc", "#e2e8f0", "#cbd5e1",
+            "#94a3b8", "#64748b", "#475569",
+            "#334155", "#1e293b", "#0f172a"
+          ]
         },
-        neon: {
-          bg: "#07040d",
-          colors: ["#f43f5e", "#ec4899", "#d946ef", "#22d3ee", "#06b6d4", "#a855f7", "#1e1b4b"]
+        emerald: {
+          bg: "#040d0a",
+          colors: [
+            "#064e3b", "#065f46", "#047857",
+            "#059669", "#10b981", "#34d399",
+            "#6ee7b7", "#14b8a6", "#2dd4bf",
+            "#0d9488", "#0f766e", "#022c22"
+          ]
         },
-        earth: {
-          bg: "#0b0d09",
-          colors: ["#365314", "#4d7c0f", "#166534", "#713f12", "#a16207", "#ca8a04", "#57534e"]
+        warm: {
+          bg: "#120706",
+          colors: [
+            "#7f1d1d", "#991b1b", "#dc2626",
+            "#ea580c", "#f97316", "#fb923c",
+            "#d97706", "#f59e0b", "#fbbf24",
+            "#facc15", "#be123c", "#450a0a"
+          ]
         }
       };
 
-      const DEFAULT_STATE = {
-        mode: "horse",
-        bgPattern: "counter",
-        textureType: "capsules",
-        theme: "video",
-        innerSpeed: 120,
-        bgSpeed: 100,
-        density: 100,
-        centerLock: false,
-        sirdsEnabled: true,
-        sirdsMode: "parallel", // "parallel" | "cross"
-        sirdsDepth: 24,        // 視差オフセット最大px
-        showGuideDots: true
-      };
+      const TILE_SIZE = 512;
 
       const state = {
         width: 640,
         height: 360,
-        tileSize: 512,
         playing: true,
-        showGuide: false,
-        ...DEFAULT_STATE,
+        showOutlineGuide: false,
+
+        // 基本設定
+        motionTarget: "horse",
+        customText: "走る馬",
+        centerLock: false,
+        bgPattern: "counter",
+        textureType: "capsules",
+        colorTheme: "neonBlue",
+
+        // 速度・密度
+        innerSpeed: 120,
+        bgSpeed: 100,
+        density: 100,
+
+        // アニメーション内部状態
         time: 0,
         waveTime: 0,
         bgOffsetX: 0,
@@ -664,18 +643,19 @@
         noiseTimer: 0
       };
 
+      const floaters = [
+        { rx: 0.25, ry: 0.34, ampX: 0.14, ampY: 0.12, freqX: 0.9, freqY: 1.2, phase: 0.0, radius: 58 },
+        { rx: 0.72, ry: 0.36, ampX: 0.15, ampY: 0.10, freqX: 1.1, freqY: 0.85, phase: 1.7, radius: 66 },
+        { rx: 0.42, ry: 0.68, ampX: 0.16, ampY: 0.11, freqX: 0.75, freqY: 1.35, phase: 3.1, radius: 54 },
+        { rx: 0.68, ry: 0.66, ampX: 0.12, ampY: 0.14, freqX: 1.25, freqY: 0.95, phase: 4.5, radius: 48 }
+      ];
+
       let canvas = null;
       let ctx = null;
-      let tileCanvas = null;
-      let depthCanvas = null;
-      let sirdsCanvas = null;
-      let sirdsPatternWidth = 104;
-      let sirdsDirty = true;
+      let tileCanvas = null; // 背景・前景で完全共有する 512x512 単一シームレスタイル
+      let maskCanvas = null; // カスタム文字合成用オフスクリーン
 
-      let floaters = [];
-      let ui = {};
       let resizeObserver = null;
-
       let rafId = null;
       let lastTime = 0;
       let fpsFrames = 0;
@@ -690,139 +670,121 @@
       let recStartTime = 0;
       let recInterval = null;
 
-      /* ==========================================================
-       * 浮遊オブジェクト初期化（それぞれ異なる高さ・丸みを持つ）
-       * ========================================================== */
-      function initFloaters() {
-        floaters = [
-          { rx: 0.25, ry: 0.34, ampX: 0.14, ampY: 0.12, freqX: 0.9, freqY: 1.2, phase: 0.0, radius: 60, height: 1.0 },
-          { rx: 0.72, ry: 0.36, ampX: 0.15, ampY: 0.10, freqX: 1.1, freqY: 0.85, phase: 1.7, radius: 68, height: 0.78 },
-          { rx: 0.42, ry: 0.68, ampX: 0.16, ampY: 0.11, freqX: 0.75, freqY: 1.35, phase: 3.1, radius: 56, height: 0.92 },
-          { rx: 0.68, ry: 0.66, ampX: 0.12, ampY: 0.14, freqX: 1.25, freqY: 0.95, phase: 4.5, radius: 50, height: 0.62 }
-        ];
-      }
+      const ui = {};
 
       /* ==========================================================
-       * シームレス・オフスクリーンタイル生成（継ぎ目ゼロ）
+       * 2. 大型 512x512 完全シームレス・テクスチャ生成
        * ========================================================== */
       function buildSeamlessTile() {
-        const size = state.tileSize;
-        if (!tileCanvas) {
-          tileCanvas = document.createElement("canvas");
-        }
-        tileCanvas.width = size;
-        tileCanvas.height = size;
-        const tctx = tileCanvas.getContext("2d");
-        if (!tctx) return;
+        try {
+          if (!tileCanvas) tileCanvas = document.createElement("canvas");
+          tileCanvas.width = TILE_SIZE;
+          tileCanvas.height = TILE_SIZE;
+          const tctx = tileCanvas.getContext("2d");
+          if (!tctx) return;
 
-        const theme = THEMES[state.theme] || THEMES.video;
-        const colors = theme.colors;
-        const densityFactor = state.density / 100;
+          const theme = COLOR_THEMES[state.colorTheme] || COLOR_THEMES.neonBlue;
+          const colors = theme.colors;
+          const factor = state.density / 100;
 
-        tctx.fillStyle = theme.bg;
-        tctx.fillRect(0, 0, size, size);
+          tctx.fillStyle = theme.bg;
+          tctx.fillRect(0, 0, TILE_SIZE, TILE_SIZE);
 
-        if (state.textureType === "capsules") {
-          const count = Math.round(5200 * densityFactor);
-          tctx.lineCap = "round";
-          for (let i = 0; i < count; i++) {
-            const x = Math.random() * size;
-            const y = Math.random() * size;
-            const len = 6 + Math.random() * 11;
-            const lw = 2.1 + Math.random() * 2.0;
-            const ang = Math.random() * Math.PI * 2;
-            const dx = Math.cos(ang) * len * 0.5;
-            const dy = Math.sin(ang) * len * 0.5;
-            const color = colors[Math.floor(Math.random() * colors.length)];
+          if (state.textureType === "capsules") {
+            const count = Math.max(800, Math.round(7600 * factor));
+            tctx.lineCap = "round";
+            for (let i = 0; i < count; i++) {
+              const x = Math.random() * TILE_SIZE;
+              const y = Math.random() * TILE_SIZE;
+              const len = 4.0 + Math.random() * 8.0;
+              const lw = 1.4 + Math.random() * 1.4;
+              const ang = Math.random() * Math.PI * 2;
+              const dx = Math.cos(ang) * len * 0.5;
+              const dy = Math.sin(ang) * len * 0.5;
+              tctx.strokeStyle = colors[Math.floor(Math.random() * colors.length)];
+              tctx.lineWidth = lw;
 
-            tctx.strokeStyle = color;
-            tctx.lineWidth = lw;
-
-            for (let ox = -1; ox <= 1; ox++) {
-              for (let oy = -1; oy <= 1; oy++) {
-                const wx = x + ox * size;
-                const wy = y + oy * size;
-                if (wx + len < 0 || wx - len > size || wy + len < 0 || wy - len > size) continue;
-                tctx.beginPath();
-                tctx.moveTo(wx - dx, wy - dy);
-                tctx.lineTo(wx + dx, wy + dy);
-                tctx.stroke();
+              // 上下左右トーラス折り返しで継ぎ目を完全ゼロにする
+              for (let ox = -1; ox <= 1; ox++) {
+                for (let oy = -1; oy <= 1; oy++) {
+                  const wx = x + ox * TILE_SIZE;
+                  const wy = y + oy * TILE_SIZE;
+                  if (wx + len < 0 || wx - len > TILE_SIZE || wy + len < 0 || wy - len > TILE_SIZE) continue;
+                  tctx.beginPath();
+                  tctx.moveTo(wx - dx, wy - dy);
+                  tctx.lineTo(wx + dx, wy + dy);
+                  tctx.stroke();
+                }
               }
             }
-          }
-        } else if (state.textureType === "dots") {
-          const count = Math.round(9000 * densityFactor);
-          for (let i = 0; i < count; i++) {
-            const x = Math.random() * size;
-            const y = Math.random() * size;
-            const r = 1.6 + Math.random() * 2.8;
-            const color = colors[Math.floor(Math.random() * colors.length)];
-            tctx.fillStyle = color;
-
-            for (let ox = -1; ox <= 1; ox++) {
-              for (let oy = -1; oy <= 1; oy++) {
-                const wx = x + ox * size;
-                const wy = y + oy * size;
-                if (wx + r < 0 || wx - r > size || wy + r < 0 || wy - r > size) continue;
-                tctx.beginPath();
-                tctx.arc(wx, wy, r, 0, Math.PI * 2);
-                tctx.fill();
-              }
-            }
-          }
-        } else {
-          // 細密ノイズ
-          const cell = densityFactor >= 1.2 ? 2 : densityFactor <= 0.7 ? 4 : 3;
-          for (let y = 0; y < size; y += cell) {
-            for (let x = 0; x < size; x += cell) {
-              if (Math.random() < 0.22) continue;
+          } else if (state.textureType === "dots") {
+            const count = Math.max(1200, Math.round(14500 * factor));
+            for (let i = 0; i < count; i++) {
+              const x = Math.random() * TILE_SIZE;
+              const y = Math.random() * TILE_SIZE;
+              const r = 1.1 + Math.random() * 2.0;
               tctx.fillStyle = colors[Math.floor(Math.random() * colors.length)];
-              tctx.fillRect(x, y, cell, cell);
+              for (let ox = -1; ox <= 1; ox++) {
+                for (let oy = -1; oy <= 1; oy++) {
+                  const wx = x + ox * TILE_SIZE;
+                  const wy = y + oy * TILE_SIZE;
+                  if (wx + r < 0 || wx - r > TILE_SIZE || wy + r < 0 || wy - r > TILE_SIZE) continue;
+                  tctx.beginPath();
+                  tctx.arc(wx, wy, r, 0, Math.PI * 2);
+                  tctx.fill();
+                }
+              }
+            }
+          } else {
+            // 細密ノイズ
+            const cell = factor >= 1.25 ? 2 : factor <= 0.65 ? 4 : 3;
+            for (let y = 0; y < TILE_SIZE; y += cell) {
+              for (let x = 0; x < TILE_SIZE; x += cell) {
+                if (Math.random() < 0.2) continue;
+                tctx.fillStyle = colors[Math.floor(Math.random() * colors.length)];
+                tctx.fillRect(x, y, cell, cell);
+              }
             }
           }
+        } catch (err) {
+          showToast("テクスチャ生成に失敗しました", true);
         }
-
-        sirdsDirty = true;
       }
 
-      /* ==========================================================
-       * シームレスタイルの繰り返し描画（回転対応）
-       * ========================================================== */
-      function drawTiledPattern(targetCtx, srcCanvas, offsetX, offsetY, w, h, rotation = 0, pivotX = 0, pivotY = 0) {
-        if (!srcCanvas) return;
-        const size = srcCanvas.width;
-        if (size <= 0) return;
-
-        const ox = ((offsetX % size) + size) % size;
-        const oy = ((offsetY % size) + size) % size;
+      // 背景と前景で完全に同一の描画方式（drawImage）を使用
+      function drawTiledPattern(targetCtx, offsetX, offsetY, w, h, rotation = 0, pivotX = 0, pivotY = 0) {
+        if (!targetCtx || !tileCanvas || tileCanvas.width <= 0 || tileCanvas.height <= 0) return;
+        const ts = TILE_SIZE;
+        const ox = ((offsetX % ts) + ts) % ts;
+        const oy = ((offsetY % ts) + ts) % ts;
 
         if (rotation !== 0) {
           targetCtx.save();
           targetCtx.translate(pivotX, pivotY);
           targetCtx.rotate(rotation);
-          const diag = Math.hypot(w, h) + size;
-          const startX = -diag * 0.5 + ox - size;
-          const startY = -diag * 0.5 + oy - size;
-          for (let y = startY; y < diag * 0.5 + size; y += size) {
-            for (let x = startX; x < diag * 0.5 + size; x += size) {
-              targetCtx.drawImage(srcCanvas, x, y);
+          const diag = Math.hypot(w, h) + ts;
+          const startX = -diag * 0.5 + ox - ts;
+          const startY = -diag * 0.5 + oy - ts;
+          for (let y = startY; y < diag * 0.5 + ts; y += ts) {
+            for (let x = startX; x < diag * 0.5 + ts; x += ts) {
+              targetCtx.drawImage(tileCanvas, x, y);
             }
           }
           targetCtx.restore();
           return;
         }
 
-        const startX = ox - size;
-        const startY = oy - size;
-        for (let y = startY; y < h; y += size) {
-          for (let x = startX; x < w; x += size) {
-            targetCtx.drawImage(srcCanvas, x, y);
+        const startX = ox - ts;
+        const startY = oy - ts;
+        for (let y = startY; y < h; y += ts) {
+          for (let x = startX; x < w; x += ts) {
+            targetCtx.drawImage(tileCanvas, x, y);
           }
         }
       }
 
       /* ==========================================================
-       * 骨格・シルエットパス生成
+       * 3. モーション対象シルエット（7種）
        * ========================================================== */
       function traceCapsule(pctx, x1, y1, x2, y2, radius) {
         const ang = Math.atan2(y2 - y1, x2 - x1);
@@ -833,13 +795,14 @@
       }
 
       function buildShapePath(pctx, mode, t, w, h) {
+        const lock = state.centerLock;
         const baseScale = Math.min(w, h) / 245;
 
         if (mode === "horse") {
           const cycle = (t * 0.23) % 1;
-          const cx = state.centerLock ? w * 0.5 : -w * 0.22 + cycle * (w * 1.44);
+          const cx = lock ? w * 0.5 : -w * 0.22 + cycle * (w * 1.44);
           const phase = t * 8.8;
-          const cy = h * 0.52 + Math.sin(phase * 2) * 8 * baseScale;
+          const cy = h * 0.52 + (lock ? 0 : Math.sin(phase * 2) * 8 * baseScale);
 
           pctx.save();
           pctx.translate(cx, cy);
@@ -871,9 +834,9 @@
 
         if (mode === "wolf") {
           const cycle = (t * 0.26) % 1;
-          const cx = state.centerLock ? w * 0.5 : -w * 0.22 + cycle * (w * 1.44);
+          const cx = lock ? w * 0.5 : -w * 0.22 + cycle * (w * 1.44);
           const phase = t * 10.0;
-          const cy = h * 0.52 + Math.sin(phase * 2) * 7 * baseScale;
+          const cy = h * 0.52 + (lock ? 0 : Math.sin(phase * 2) * 7 * baseScale);
 
           pctx.save();
           pctx.translate(cx, cy);
@@ -905,8 +868,8 @@
 
         if (mode === "fish") {
           const cycle = (t * 0.2) % 1;
-          const cx = state.centerLock ? w * 0.5 : -w * 0.2 + cycle * (w * 1.4);
-          const cy = state.centerLock ? h * 0.5 : h * 0.5 + Math.sin(t * 2.1) * h * 0.12;
+          const cx = lock ? w * 0.5 : -w * 0.2 + cycle * (w * 1.4);
+          const cy = lock ? h * 0.5 : h * 0.5 + Math.sin(t * 2.1) * h * 0.12;
           const wag = Math.sin(t * 8.2) * 15;
 
           pctx.save();
@@ -927,24 +890,24 @@
         }
 
         if (mode === "sphere") {
-          const cx = state.centerLock ? w * 0.5 : w * 0.5 + Math.sin(t * 0.9) * w * 0.19;
-          const cy = state.centerLock ? h * 0.5 : h * 0.5 + Math.cos(t * 1.1) * h * 0.11;
+          const cx = lock ? w * 0.5 : w * 0.5 + Math.sin(t * 0.9) * w * 0.19;
+          const cy = lock ? h * 0.5 : h * 0.5 + Math.cos(t * 1.1) * h * 0.11;
           const r = Math.min(w, h) * 0.27;
           pctx.arc(cx, cy, r, 0, Math.PI * 2);
-          return { cx, cy, r };
+          return { cx, cy };
         }
 
         if (mode === "ring") {
-          const cx = state.centerLock ? w * 0.5 : w * 0.5 + Math.sin(t * 0.85) * w * 0.22;
-          const cy = state.centerLock ? h * 0.5 : h * 0.5 + Math.sin(t * 1.7) * h * 0.14;
+          const cx = lock ? w * 0.5 : w * 0.5 + Math.sin(t * 0.85) * w * 0.22;
+          const cy = lock ? h * 0.5 : h * 0.5 + Math.sin(t * 1.7) * h * 0.14;
           const outerR = Math.min(w, h) * 0.27;
           const innerR = outerR * 0.48;
           pctx.arc(cx, cy, outerR, 0, Math.PI * 2, false);
           pctx.arc(cx, cy, innerR, 0, Math.PI * 2, true);
-          return { cx, cy, outerR, innerR };
+          return { cx, cy };
         }
 
-        // 複数浮遊オブジェクト
+        // 複数の浮遊物
         const scale = Math.min(w, h) / 460;
         for (let i = 0; i < floaters.length; i++) {
           const f = floaters[i];
@@ -957,460 +920,108 @@
         return { cx: w * 0.5, cy: h * 0.5 };
       }
 
-      /* ==========================================================
-       * 深度マップ生成（背景0、手前ほど255のグレースケール）
-       * ========================================================== */
-      function buildDepthMap(w, h) {
-        if (!depthCanvas) depthCanvas = document.createElement("canvas");
-        depthCanvas.width = w;
-        depthCanvas.height = h;
-        const dctx = depthCanvas.getContext("2d");
-        if (!dctx) return null;
+      function drawTextSilhouette(targetCtx, text, w, h, t) {
+        const label = (text || "").trim() || "走る馬";
+        const cx = state.centerLock ? w * 0.5 : w * 0.5 + Math.sin(t * 0.8) * w * 0.12;
+        const cy = state.centerLock ? h * 0.52 : h * 0.52 + Math.cos(t * 1.1) * h * 0.08;
+        const fontSize = Math.max(28, Math.min((w * 0.82) / Math.max(1, label.length * 0.8), h * 0.42));
 
-        dctx.fillStyle = "#000000";
-        dctx.fillRect(0, 0, w, h);
-
-        const mode = state.mode;
-        const t = state.time;
-
-        if (mode === "sphere") {
-          const cx = state.centerLock ? w * 0.5 : w * 0.5 + Math.sin(t * 0.9) * w * 0.19;
-          const cy = state.centerLock ? h * 0.5 : h * 0.5 + Math.cos(t * 1.1) * h * 0.11;
-          const r = Math.min(w, h) * 0.27;
-
-          const grad = dctx.createRadialGradient(cx, cy, r * 0.05, cx, cy, r);
-          grad.addColorStop(0.0, "rgb(255,255,255)");
-          grad.addColorStop(0.45, "rgb(228,228,228)");
-          grad.addColorStop(0.8, "rgb(145,145,145)");
-          grad.addColorStop(1.0, "rgb(20,20,20)");
-
-          dctx.beginPath();
-          dctx.arc(cx, cy, r, 0, Math.PI * 2);
-          dctx.fillStyle = grad;
-          dctx.fill();
-        } else if (mode === "ring") {
-          const cx = state.centerLock ? w * 0.5 : w * 0.5 + Math.sin(t * 0.85) * w * 0.22;
-          const cy = state.centerLock ? h * 0.5 : h * 0.5 + Math.sin(t * 1.7) * h * 0.14;
-          const outerR = Math.min(w, h) * 0.27;
-          const innerR = outerR * 0.48;
-          const midR = (outerR + innerR) * 0.5;
-          const halfThick = (outerR - innerR) * 0.5;
-
-          const grad = dctx.createRadialGradient(cx, cy, Math.max(1, innerR), cx, cy, outerR);
-          grad.addColorStop(0.0, "rgb(20,20,20)");
-          grad.addColorStop(0.25, "rgb(185,185,185)");
-          grad.addColorStop(0.5, "rgb(255,255,255)");
-          grad.addColorStop(0.75, "rgb(185,185,185)");
-          grad.addColorStop(1.0, "rgb(20,20,20)");
-
-          dctx.save();
-          dctx.beginPath();
-          dctx.arc(cx, cy, outerR, 0, Math.PI * 2, false);
-          dctx.arc(cx, cy, innerR, 0, Math.PI * 2, true);
-          dctx.fillStyle = grad;
-          dctx.fill("evenodd");
-          dctx.restore();
-          // 中心稜線強調（丸み補正）
-          if (halfThick > 0 && midR > 0) {
-            dctx.save();
-            dctx.beginPath();
-            dctx.arc(cx, cy, midR, 0, Math.PI * 2);
-            dctx.strokeStyle = "rgba(255,255,255,0.2)";
-            dctx.lineWidth = halfThick * 0.5;
-            dctx.stroke();
-            dctx.restore();
-          }
-        } else if (mode === "multi") {
-          const scale = Math.min(w, h) / 460;
-          for (let i = 0; i < floaters.length; i++) {
-            const f = floaters[i];
-            const x = w * f.rx + Math.sin(t * f.freqX + f.phase) * w * f.ampX;
-            const y = h * f.ry + Math.cos(t * f.freqY + f.phase) * h * f.ampY;
-            const r = f.radius * scale;
-            const peak = Math.round(255 * f.height);
-
-            const grad = dctx.createRadialGradient(x, y, r * 0.05, x, y, r);
-            grad.addColorStop(0.0, `rgb(${peak},${peak},${peak})`);
-            grad.addColorStop(0.65, `rgb(${Math.round(peak * 0.72)},${Math.round(peak * 0.72)},${Math.round(peak * 0.72)})`);
-            grad.addColorStop(1.0, "rgb(15,15,15)");
-
-            dctx.beginPath();
-            dctx.arc(x, y, r, 0, Math.PI * 2);
-            dctx.fillStyle = grad;
-            dctx.fill();
-          }
-        } else {
-          // 馬・狼・魚：シルエットにぼかしと重ね描きで丸みのある立体深度を作成
-          dctx.save();
-          dctx.beginPath();
-          buildShapePath(dctx, mode, t, w, h);
-          dctx.fillStyle = "rgb(150,150,150)";
-          dctx.fill();
-          dctx.restore();
-
-          // 内側を段階的に明るく重ねて丸み・厚みを出す
-          dctx.save();
-          dctx.beginPath();
-          buildShapePath(dctx, mode, t, w, h);
-          dctx.clip();
-          dctx.filter = `blur(${Math.max(4, Math.round(Math.min(w, h) * 0.025))}px)`;
-          dctx.fillStyle = "rgb(255,255,255)";
-          dctx.fill();
-          dctx.filter = "none";
-          dctx.restore();
-
-          // もう一度コアを軽く浮かせてメリハリを出す
-          dctx.save();
-          dctx.globalCompositeOperation = "lighter";
-          dctx.shadowColor = "rgba(255,255,255,0.85)";
-          dctx.shadowBlur = Math.max(6, Math.round(Math.min(w, h) * 0.022));
-          dctx.beginPath();
-          buildShapePath(dctx, mode, t, w, h);
-          dctx.fillStyle = "rgba(90,90,90,0.45)";
-          dctx.fill();
-          dctx.restore();
-        }
-
-        return dctx.getImageData(0, 0, w, h);
+        targetCtx.save();
+        targetCtx.font = `900 ${Math.round(fontSize)}px ${getComputedStyle(document.documentElement).getPropertyValue("--font")}`;
+        targetCtx.textAlign = "center";
+        targetCtx.textBaseline = "middle";
+        targetCtx.fillStyle = "#ffffff";
+        targetCtx.fillText(label, cx, cy, w * 0.88);
+        targetCtx.restore();
       }
 
       /* ==========================================================
-       * ステレオグラム（SIRDS）生成＆キャッシュ
-       * ImageDataレベルでピクセルリンク法を使用し高速・高精細に合成
-       * ========================================================== */
-      function renderStereogram() {
-        const w = state.width;
-        const h = state.height;
-        if (w <= 0 || h <= 0 || !tileCanvas) return;
-
-        if (!sirdsCanvas) sirdsCanvas = document.createElement("canvas");
-        sirdsCanvas.width = w;
-        sirdsCanvas.height = h;
-        const sctx = sirdsCanvas.getContext("2d");
-        if (!sctx) return;
-
-        const depthImg = buildDepthMap(w, h);
-        if (!depthImg) return;
-        const depthData = depthImg.data;
-
-        // スマホ縦画面でも立体視しやすい繰り返し幅 (88〜120px、画面幅の約1/4)
-        const patternW = Math.max(88, Math.min(120, Math.round(w * 0.24)));
-        sirdsPatternWidth = patternW;
-
-        // 現在のテクスチャタイルを幅 patternW のシームレス・ストリップとして抽出
-        const tctx = tileCanvas.getContext("2d");
-        const tileW = tileCanvas.width;
-        const tileH = tileCanvas.height;
-        const tileImg = tctx.getImageData(0, 0, tileW, tileH);
-        const tData = tileImg.data;
-
-        const outImg = sctx.createImageData(w, h);
-        const out = outImg.data;
-
-        const maxShift = state.sirdsDepth; // 立体感スライダー値
-        const isParallel = state.sirdsMode === "parallel";
-
-        const same = new Int32Array(w);
-
-        for (let y = 0; y < h; y++) {
-          const rowBase = y * w;
-          const tileRowBase = ((y % tileH) * tileW);
-
-          // 初期化：全ピクセルを自分自身にリンク
-          for (let x = 0; x < w; x++) {
-            same[x] = x;
-          }
-
-          // 深度マップから左右の対応ピクセルをリンク
-          for (let x = 0; x < w; x++) {
-            const z = depthData[(rowBase + x) * 4] / 255; // 0(奥) 〜 1(手前)
-            // 平行法：手前ほど周期が狭まる / 交差法：手前ほど周期が広がる
-            const sep = Math.round(isParallel ? (patternW - z * maxShift) : (patternW + z * maxShift));
-            const left = x - (sep >> 1);
-            const right = left + sep;
-
-            if (left >= 0 && right < w) {
-              let l = left;
-              let r = right;
-              // Union-Find的に最小の左端へリンク
-              while (same[l] !== l) l = same[l];
-              while (same[r] !== r) r = same[r];
-              if (l !== r) {
-                if (l < r) same[r] = l;
-                else same[l] = r;
-              }
-            }
-          }
-
-          // 右から左（または左から右）へ色を解決して描画
-          for (let x = 0; x < w; x++) {
-            const root = same[x];
-            const dstIdx = (rowBase + x) * 4;
-            if (root === x) {
-              const tx = x % patternW;
-              const srcIdx = (tileRowBase + tx) * 4;
-              out[dstIdx] = tData[srcIdx];
-              out[dstIdx + 1] = tData[srcIdx + 1];
-              out[dstIdx + 2] = tData[srcIdx + 2];
-              out[dstIdx + 3] = 255;
-            } else {
-              const srcIdx = (rowBase + root) * 4;
-              out[dstIdx] = out[srcIdx];
-              out[dstIdx + 1] = out[srcIdx + 1];
-              out[dstIdx + 2] = out[srcIdx + 2];
-              out[dstIdx + 3] = 255;
-            }
-          }
-        }
-
-        sctx.putImageData(outImg, 0, 0);
-        sirdsDirty = false;
-      }
-
-      /* ==========================================================
-       * メインフレーム描画
+       * 4. メイン描画（100%完全同化モーション・カモフラージュ）
        * ========================================================== */
       function renderFrame() {
         if (!ctx || !tileCanvas || state.width <= 0 || state.height <= 0) return;
         const w = state.width;
         const h = state.height;
 
-        // 一時停止中かつ3DステレオグラムONの場合はキャッシュ画像を表示
-        if (!state.playing && state.sirdsEnabled) {
-          if (sirdsDirty || !sirdsCanvas || sirdsCanvas.width !== w || sirdsCanvas.height !== h) {
-            renderStereogram();
-          }
-          if (sirdsCanvas) {
-            ctx.drawImage(sirdsCanvas, 0, 0);
-          }
-
-          // 焦点合わせ用ガイド点（上部中央に2つの白丸）
-          if (state.showGuideDots) {
-            const halfSep = sirdsPatternWidth * 0.5;
-            const cy = Math.max(20, Math.round(h * 0.08));
-            const cx = w * 0.5;
-            const dotR = Math.max(5, Math.min(8, Math.round(Math.min(w, h) * 0.015)));
-
-            ctx.save();
-            ctx.fillStyle = "rgba(0,0,0,0.65)";
-            ctx.beginPath();
-            ctx.arc(cx - halfSep, cy, dotR + 2.5, 0, Math.PI * 2);
-            ctx.arc(cx + halfSep, cy, dotR + 2.5, 0, Math.PI * 2);
-            ctx.fill();
-
-            ctx.fillStyle = "#ffffff";
-            ctx.beginPath();
-            ctx.arc(cx - halfSep, cy, dotR, 0, Math.PI * 2);
-            ctx.arc(cx + halfSep, cy, dotR, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.restore();
-          }
-        } else {
-          // 通常のモーション・カモフラージュ描画（再生中 または 停止時3D=OFFの完全消滅）
+        try {
+          // 数値異常ガード
           if (!Number.isFinite(state.bgOffsetX)) state.bgOffsetX = 0;
           if (!Number.isFinite(state.bgOffsetY)) state.bgOffsetY = 0;
           if (!Number.isFinite(state.fgOffsetX)) state.fgOffsetX = 0;
           if (!Number.isFinite(state.fgOffsetY)) state.fgOffsetY = 0;
           if (!Number.isFinite(state.time)) state.time = 0;
 
-          drawTiledPattern(ctx, tileCanvas, state.bgOffsetX, state.bgOffsetY, w, h, 0);
+          // 1. 背景を全面描画
+          drawTiledPattern(ctx, state.bgOffsetX, state.bgOffsetY, w, h, 0);
 
-          ctx.save();
-          ctx.beginPath();
-          const anchor = buildShapePath(ctx, state.mode, state.time, w, h);
-          ctx.clip(state.mode === "ring" ? "evenodd" : "nonzero");
-
-          const rot = (state.mode === "sphere" || state.mode === "ring") ? state.fgAngle : 0;
-          drawTiledPattern(ctx, tileCanvas, state.fgOffsetX, state.fgOffsetY, w, h, rot, anchor.cx, anchor.cy);
-          ctx.restore();
-        }
-
-        // ガイド輪郭（長押し中のみ表示）
-        if (state.showGuide) {
-          ctx.save();
-          ctx.beginPath();
-          buildShapePath(ctx, state.mode, state.time, w, h);
-          ctx.strokeStyle = "rgba(255, 255, 255, 0.92)";
-          ctx.lineWidth = Math.max(2, Math.min(w, h) * 0.004);
-          ctx.setLineDash([6, 4]);
-          ctx.stroke();
-          ctx.restore();
-        }
-      }
-
-      /* ==========================================================
-       * UIヘルパー
-       * ========================================================== */
-      function showToast(msg, isError = false, duration = 2200) {
-        if (!ui.toastMsg) return;
-        ui.toastMsg.textContent = msg;
-        ui.toastMsg.className = isError ? "toast-msg show err" : "toast-msg show";
-        if (toastTimer) clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => {
-          ui.toastMsg.classList.remove("show");
-        }, duration);
-      }
-
-      function updateStatusUI() {
-        if (!ui.statusBadge || !ui.playPauseBtn) return;
-        if (isRecording) {
-          ui.statusBadge.className = "status-badge recording";
-          ui.statusText.textContent = "録画中";
-        } else if (state.playing) {
-          ui.statusBadge.className = "status-badge";
-          ui.statusText.textContent = "再生中";
-        } else {
-          ui.statusBadge.className = "status-badge paused";
-          ui.statusText.textContent = state.sirdsEnabled ? "3D立体視" : "完全消滅";
-        }
-
-        if (state.playing) {
-          ui.playPauseBtn.classList.remove("paused");
-          ui.playPauseBtn.textContent = "⏸ 一時停止";
-        } else {
-          ui.playPauseBtn.classList.add("paused");
-          ui.playPauseBtn.textContent = "▶ 再生する";
-        }
-      }
-
-      function syncControlsFromState() {
-        ui.modeSelect.value = state.mode;
-        ui.bgPatternSelect.value = state.bgPattern;
-        ui.textureSelect.value = state.textureType;
-        ui.themeSelect.value = state.theme;
-        ui.innerSpeed.value = String(state.innerSpeed);
-        ui.innerSpeedVal.textContent = `${state.innerSpeed}%`;
-        ui.bgSpeed.value = String(state.bgSpeed);
-        ui.bgSpeedVal.textContent = `${state.bgSpeed}%`;
-        ui.densitySlider.value = String(state.density);
-        ui.densityVal.textContent = `${state.density}%`;
-        ui.centerLockBtn.classList.toggle("active", state.centerLock);
-        ui.centerLockBtn.textContent = state.centerLock ? "⊕ 中央固定ON" : "⊕ 中央固定";
-        ui.sirdsBtn.classList.toggle("active", state.sirdsEnabled);
-        ui.sirdsModeSelect.value = state.sirdsMode;
-        ui.sirdsDepth.value = String(state.sirdsDepth);
-        ui.sirdsDepthVal.textContent = `${state.sirdsDepth}px`;
-        ui.guideDotsBtn.classList.toggle("active", state.showGuideDots);
-      }
-
-      /* ==========================================================
-       * キャンバスサイズ同期（ゼロサイズ時は 640x360 フォールバック）
-       * ========================================================== */
-      function resizeCanvas() {
-        if (!ui.stageArea || !canvas) return;
-        const rect = ui.stageArea.getBoundingClientRect();
-        const cssW = rect.width >= 10 ? Math.floor(rect.width) : 640;
-        const cssH = rect.height >= 10 ? Math.floor(rect.height) : 360;
-        const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
-
-        state.width = Math.max(320, Math.floor(cssW * dpr));
-        state.height = Math.max(180, Math.floor(cssH * dpr));
-        canvas.width = state.width;
-        canvas.height = state.height;
-        sirdsDirty = true;
-
-        renderFrame();
-      }
-
-      /* ==========================================================
-       * アニメーションループ
-       * ========================================================== */
-      function loop(now) {
-        rafId = requestAnimationFrame(loop);
-
-        const rawDt = lastTime ? (now - lastTime) / 1000 : 0.016;
-        lastTime = now;
-        const dt = Math.max(0.001, Math.min(rawDt, 0.05));
-
-        fpsFrames++;
-        fpsElapsed += rawDt;
-        if (fpsElapsed >= 0.5) {
-          const fps = Math.round(fpsFrames / fpsElapsed);
-          if (ui.fpsChip) ui.fpsChip.textContent = `${fps} FPS`;
-          fpsFrames = 0;
-          fpsElapsed = 0;
-        }
-
-        if (state.playing) {
-          const bgMul = state.bgSpeed / 100;
-          const inMul = state.innerSpeed / 100;
-
-          state.time += dt * bgMul;
-          state.waveTime += dt * Math.max(0.1, bgMul);
-
-          const baseBgPx = 95 * bgMul * dt;
-          switch (state.bgPattern) {
-            case "static":
-              break;
-            case "left":
-              state.bgOffsetX -= baseBgPx;
-              break;
-            case "right":
-              state.bgOffsetX += baseBgPx;
-              break;
-            case "counter":
-              state.bgOffsetX -= baseBgPx * 0.9;
-              break;
-            case "diagonal":
-              state.bgOffsetX += baseBgPx * 0.8;
-              state.bgOffsetY += baseBgPx * 0.65;
-              break;
-            case "wave":
-              state.bgOffsetX += baseBgPx * 0.25;
-              state.bgOffsetY = Math.sin(state.waveTime * 2.2) * 70 * (bgMul > 0 ? 1 : 0);
-              break;
-            case "dynamicNoise":
-              state.noiseTimer += dt * Math.max(0.2, bgMul);
-              if (state.noiseTimer >= 0.055) {
-                state.noiseTimer = 0;
-                state.bgOffsetX = Math.random() * state.tileSize;
-                state.bgOffsetY = Math.random() * state.tileSize;
+          // 2. 再生中のみ、シルエット内部を異なる速度・方向の同一タイルで描画
+          //    一時停止中は背景のみの静止フレームになり、輪郭・陰影・境界が100%消滅する
+          if (state.playing) {
+            if (state.motionTarget === "text") {
+              if (!maskCanvas) maskCanvas = document.createElement("canvas");
+              maskCanvas.width = w;
+              maskCanvas.height = h;
+              const mctx = maskCanvas.getContext("2d");
+              if (mctx) {
+                mctx.clearRect(0, 0, w, h);
+                drawTiledPattern(mctx, state.fgOffsetX, state.fgOffsetY, w, h, 0);
+                mctx.globalCompositeOperation = "destination-in";
+                drawTextSilhouette(mctx, state.customText, w, h, state.time);
+                mctx.globalCompositeOperation = "source-over";
+                ctx.drawImage(maskCanvas, 0, 0);
               }
-              break;
-            default:
-              break;
+            } else {
+              ctx.save();
+              ctx.beginPath();
+              const anchor = buildShapePath(ctx, state.motionTarget, state.time, w, h);
+              ctx.clip(state.motionTarget === "ring" ? "evenodd" : "nonzero");
+              const rot = (state.motionTarget === "sphere" || state.motionTarget === "ring") ? state.fgAngle : 0;
+              drawTiledPattern(ctx, state.fgOffsetX, state.fgOffsetY, w, h, rot, anchor.cx, anchor.cy);
+              ctx.restore();
+            }
           }
 
-          const baseInPx = 115 * inMul * dt;
-          state.fgOffsetX += baseInPx;
-          state.fgOffsetY -= baseInPx * 0.35;
-          state.fgAngle += 0.95 * inMul * dt;
-
-          try {
-            renderFrame();
-          } catch (err) {
-            showToast("描画エラーを自動回復しました", true);
+          // 3. 輪郭ガイド（長押し中のみ半透明表示）
+          if (state.showOutlineGuide) {
+            ctx.save();
+            if (state.motionTarget === "text") {
+              const label = (state.customText || "").trim() || "走る馬";
+              const cx = state.centerLock ? w * 0.5 : w * 0.5 + Math.sin(state.time * 0.8) * w * 0.12;
+              const cy = state.centerLock ? h * 0.52 : h * 0.52 + Math.cos(state.time * 1.1) * h * 0.08;
+              const fontSize = Math.max(28, Math.min((w * 0.82) / Math.max(1, label.length * 0.8), h * 0.42));
+              ctx.font = `900 ${Math.round(fontSize)}px ${getComputedStyle(document.documentElement).getPropertyValue("--font")}`;
+              ctx.textAlign = "center";
+              ctx.textBaseline = "middle";
+              ctx.strokeStyle = "rgba(255,255,255,0.88)";
+              ctx.lineWidth = 2.5;
+              ctx.setLineDash([6, 4]);
+              ctx.strokeText(label, cx, cy, w * 0.88);
+            } else {
+              ctx.beginPath();
+              buildShapePath(ctx, state.motionTarget, state.time, w, h);
+              ctx.strokeStyle = "rgba(255,255,255,0.88)";
+              ctx.lineWidth = Math.max(2, Math.min(w, h) * 0.004);
+              ctx.setLineDash([6, 4]);
+              ctx.stroke();
+            }
+            ctx.restore();
           }
-        }
-      }
-
-      function togglePlayPause() {
-        state.playing = !state.playing;
-        if (!state.playing) {
-          sirdsDirty = true;
-          renderFrame();
-          updateStatusUI();
-          showToast(
-            state.sirdsEnabled
-              ? `ステレオグラム(${state.sirdsMode === "parallel" ? "平行法" : "交差法"})で立体化しました`
-              : "一時停止：背景と100%同化して消滅中"
-          );
-        } else {
-          updateStatusUI();
+        } catch (err) {
+          showToast("描画エラーを自動回復しました", true);
         }
       }
 
       /* ==========================================================
-       * PNG保存
+       * 5. 録画（WebM） / PNG保存
        * ========================================================== */
       function savePNG() {
         try {
-          const prevGuide = state.showGuide;
-          state.showGuide = false;
+          const prevOutline = state.showOutlineGuide;
+          state.showOutlineGuide = false;
           renderFrame();
 
           canvas.toBlob((blob) => {
-            state.showGuide = prevGuide;
+            state.showOutlineGuide = prevOutline;
             renderFrame();
             if (!blob) {
               showToast("PNG保存に失敗しました", true);
@@ -1419,27 +1030,24 @@
             const url = URL.createObjectURL(blob);
             const a = document.createElement("a");
             a.href = url;
-            a.download = `motion-camo-${state.playing ? "frame" : (state.sirdsEnabled ? "3d" : "vanish")}-${Date.now()}.png`;
+            a.download = `motion-camo-${state.playing ? "motion" : "vanished"}-${Date.now()}.png`;
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
             setTimeout(() => URL.revokeObjectURL(url), 1000);
-            showToast("PNG画像を保存しました");
+            showToast(state.playing ? "PNG画像を保存しました" : "完全同化したPNG画像を保存しました");
           }, "image/png");
         } catch (err) {
-          showToast("PNG保存エラー", true);
+          showToast("PNG保存エラーが発生しました", true);
         }
       }
 
-      /* ==========================================================
-       * WebM録画
-       * ========================================================== */
-      function getSupportedMimeType() {
+      function getSupportedWebmMime() {
         if (typeof MediaRecorder === "undefined" || typeof MediaRecorder.isTypeSupported !== "function") {
           return null;
         }
-        const candidates = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
-        return candidates.find((t) => MediaRecorder.isTypeSupported(t)) || null;
+        const types = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
+        return types.find((t) => MediaRecorder.isTypeSupported(t)) || null;
       }
 
       function stopRecording() {
@@ -1450,11 +1058,9 @@
           recInterval = null;
         }
         try {
-          if (mediaRecorder && mediaRecorder.state !== "inactive") {
-            mediaRecorder.stop();
-          }
+          if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
         } catch (err) {
-          showToast("録画停止エラー", true);
+          showToast("録画停止処理に失敗しました", true);
         }
         ui.recordBtn.classList.remove("recording");
         ui.recordBtn.textContent = "● WebM録画";
@@ -1466,9 +1072,9 @@
           stopRecording();
           return;
         }
-        const mimeType = getSupportedMimeType();
+        const mimeType = getSupportedWebmMime();
         if (!mimeType || typeof canvas.captureStream !== "function") {
-          showToast("お使いのブラウザはWebM録画非対応です", true);
+          showToast("このブラウザはWebM録画に対応していません", true, 3000);
           return;
         }
         if (!state.playing) {
@@ -1478,22 +1084,17 @@
         try {
           recordedChunks = [];
           recordStream = canvas.captureStream(60);
-          mediaRecorder = new MediaRecorder(recordStream, {
-            mimeType,
-            videoBitsPerSecond: 8_000_000
-          });
-
+          mediaRecorder = new MediaRecorder(recordStream, { mimeType, videoBitsPerSecond: 8_000_000 });
           mediaRecorder.ondataavailable = (e) => {
             if (e.data && e.data.size > 0) recordedChunks.push(e.data);
           };
-
           mediaRecorder.onstop = () => {
             try {
               const blob = new Blob(recordedChunks, { type: mimeType });
               const url = URL.createObjectURL(blob);
               const a = document.createElement("a");
               a.href = url;
-              a.download = `motion-camo-${state.mode}-${Date.now()}.webm`;
+              a.download = `motion-camo-${state.motionTarget}-${Date.now()}.webm`;
               document.body.appendChild(a);
               a.click();
               document.body.removeChild(a);
@@ -1509,193 +1110,230 @@
               recordedChunks = [];
             }
           };
-
           mediaRecorder.start(100);
           isRecording = true;
           recStartTime = performance.now();
           ui.recordBtn.classList.add("recording");
           ui.recordBtn.textContent = "■ 停止 (0.0s)";
           updateStatusUI();
-
           recInterval = setInterval(() => {
             const sec = (performance.now() - recStartTime) / 1000;
             ui.recordBtn.textContent = `■ 停止 (${sec.toFixed(1)}s)`;
           }, 100);
         } catch (err) {
-          showToast("録画開始に失敗しました", true);
+          showToast("録画を開始できませんでした", true);
           stopRecording();
         }
       }
 
       /* ==========================================================
-       * ランダム切替 / リセット
+       * 6. UIイベント & ループ制御
        * ========================================================== */
-      function applyRandom() {
-        const modes = ["horse", "wolf", "fish", "sphere", "ring", "multi"];
-        const bgPatterns = ["counter", "static", "left", "right", "diagonal", "wave", "dynamicNoise"];
-        const textures = ["capsules", "dots", "noise"];
-        const themes = Object.keys(THEMES);
-
-        state.mode = modes[Math.floor(Math.random() * modes.length)];
-        state.bgPattern = bgPatterns[Math.floor(Math.random() * bgPatterns.length)];
-        state.textureType = textures[Math.floor(Math.random() * textures.length)];
-        state.theme = themes[Math.floor(Math.random() * themes.length)];
-
-        syncControlsFromState();
-        buildSeamlessTile();
-        sirdsDirty = true;
-        renderFrame();
-        showToast("ランダムに組み合わせを切り替えました");
+      function showToast(msg, isError = false, duration = 2200) {
+        if (!ui.toast) return;
+        ui.toast.textContent = msg;
+        ui.toast.className = isError ? "toast show err" : "toast show";
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => ui.toast.classList.remove("show"), duration);
       }
 
-      function applyReset() {
-        Object.assign(state, DEFAULT_STATE);
-        state.time = 0;
-        state.waveTime = 0;
-        state.bgOffsetX = 0;
-        state.bgOffsetY = 0;
-        state.fgOffsetX = 0;
-        state.fgOffsetY = 0;
-        state.fgAngle = 0;
-        state.playing = true;
-        sirdsDirty = true;
+      function updateStatusUI() {
+        if (isRecording) {
+          ui.statusBadge.className = "status-badge recording";
+          ui.statusText.textContent = "録画中";
+        } else if (state.playing) {
+          ui.statusBadge.className = "status-badge";
+          ui.statusText.textContent = "再生中";
+        } else {
+          ui.statusBadge.className = "status-badge paused";
+          ui.statusText.textContent = "完全同化";
+        }
+        ui.playPauseBtn.classList.toggle("paused", !state.playing);
+        ui.playPauseBtn.textContent = state.playing ? "⏸ 一時停止" : "▶ 再生する";
+      }
 
-        syncControlsFromState();
+      function togglePlayPause() {
+        state.playing = !state.playing;
+        renderFrame();
         updateStatusUI();
-        buildSeamlessTile();
-        renderFrame();
-        showToast("初期設定にリセットしました");
+        if (!state.playing) {
+          showToast("一時停止：背景に100%同化して消滅");
+        }
       }
 
-      /* ==========================================================
-       * 初期化
-       * ========================================================== */
-      let initialized = false;
-      function init() {
-        if (initialized) return;
-        initialized = true;
+      function resizeCanvas() {
+        if (!ui.stage || !canvas) return;
+        const rect = ui.stage.getBoundingClientRect();
+        const cssW = rect.width >= 10 ? Math.floor(rect.width) : 640;
+        const cssH = rect.height >= 10 ? Math.floor(rect.height) : 360;
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
 
+        state.width = Math.max(320, Math.floor(cssW * dpr));
+        state.height = Math.max(180, Math.floor(cssH * dpr));
+        canvas.width = state.width;
+        canvas.height = state.height;
+        renderFrame();
+      }
+
+      function loop(now) {
+        rafId = requestAnimationFrame(loop);
+        try {
+          const rawDt = lastTime ? (now - lastTime) / 1000 : 0.016;
+          lastTime = now;
+          const dt = Math.max(0.001, Math.min(rawDt, 0.05));
+
+          fpsFrames++;
+          fpsElapsed += rawDt;
+          if (fpsElapsed >= 0.5) {
+            ui.fpsBadge.textContent = `${Math.round(fpsFrames / fpsElapsed)} FPS`;
+            fpsFrames = 0;
+            fpsElapsed = 0;
+          }
+
+          if (state.playing) {
+            const bgMul = state.bgSpeed / 100;
+            const inMul = state.innerSpeed / 100;
+
+            state.time += dt * bgMul;
+            state.waveTime += dt * Math.max(0.1, bgMul);
+
+            const baseBgPx = 95 * bgMul * dt;
+            switch (state.bgPattern) {
+              case "static": break;
+              case "left": state.bgOffsetX -= baseBgPx; break;
+              case "right": state.bgOffsetX += baseBgPx; break;
+              case "counter": state.bgOffsetX -= baseBgPx * 0.9; break;
+              case "diagonal":
+                state.bgOffsetX += baseBgPx * 0.8;
+                state.bgOffsetY += baseBgPx * 0.65;
+                break;
+              case "wave":
+                state.bgOffsetX += baseBgPx * 0.25;
+                state.bgOffsetY = Math.sin(state.waveTime * 2.2) * 70 * (bgMul > 0 ? 1 : 0);
+                break;
+              case "dynamicNoise":
+                state.noiseTimer += dt * Math.max(0.2, bgMul);
+                if (state.noiseTimer >= 0.055) {
+                  state.noiseTimer = 0;
+                  state.bgOffsetX = Math.random() * TILE_SIZE;
+                  state.bgOffsetY = Math.random() * TILE_SIZE;
+                }
+                break;
+              default: break;
+            }
+
+            const baseInPx = 115 * inMul * dt;
+            state.fgOffsetX += baseInPx;
+            state.fgOffsetY -= baseInPx * 0.35;
+            state.fgAngle += 0.95 * inMul * dt;
+
+            renderFrame();
+          }
+        } catch (err) {
+          showToast("ループエラーを自動回復しました", true);
+        }
+      }
+
+      function bindHoldButton(btn, onStart, onEnd) {
+        if (!btn) return;
+        const start = (e) => {
+          if (e && e.cancelable) e.preventDefault();
+          btn.classList.add("active");
+          onStart();
+        };
+        const end = () => {
+          btn.classList.remove("active");
+          onEnd();
+        };
+        btn.addEventListener("pointerdown", start);
+        btn.addEventListener("pointerup", end);
+        btn.addEventListener("pointerleave", end);
+        btn.addEventListener("pointercancel", end);
+        window.addEventListener("pointerup", end);
+        window.addEventListener("pointercancel", end);
+      }
+
+      function init() {
         canvas = document.getElementById("artCanvas");
         ctx = canvas ? canvas.getContext("2d") : null;
 
-        ui = {
-          stageArea: document.getElementById("stageArea"),
-          toastMsg: document.getElementById("toastMsg"),
-          fpsChip: document.getElementById("fpsChip"),
+        Object.assign(ui, {
+          stage: document.getElementById("stage"),
+          toast: document.getElementById("toast"),
+          fpsBadge: document.getElementById("fpsBadge"),
           statusBadge: document.getElementById("statusBadge"),
           statusText: document.getElementById("statusText"),
-          modeSelect: document.getElementById("modeSelect"),
-          bgPatternSelect: document.getElementById("bgPatternSelect"),
-          textureSelect: document.getElementById("textureSelect"),
-          themeSelect: document.getElementById("themeSelect"),
+          playPauseBtn: document.getElementById("playPauseBtn"),
+          centerLockBtn: document.getElementById("centerLockBtn"),
+          motionTarget: document.getElementById("motionTarget"),
+          bgPattern: document.getElementById("bgPattern"),
+          textureType: document.getElementById("textureType"),
+          customText: document.getElementById("customText"),
+          colorTheme: document.getElementById("colorTheme"),
           innerSpeed: document.getElementById("innerSpeed"),
           innerSpeedVal: document.getElementById("innerSpeedVal"),
           bgSpeed: document.getElementById("bgSpeed"),
           bgSpeedVal: document.getElementById("bgSpeedVal"),
-          densitySlider: document.getElementById("densitySlider"),
+          density: document.getElementById("density"),
           densityVal: document.getElementById("densityVal"),
-          sirdsBtn: document.getElementById("sirdsBtn"),
-          sirdsModeSelect: document.getElementById("sirdsModeSelect"),
-          sirdsDepth: document.getElementById("sirdsDepth"),
-          sirdsDepthVal: document.getElementById("sirdsDepthVal"),
-          guideDotsBtn: document.getElementById("guideDotsBtn"),
-          playPauseBtn: document.getElementById("playPauseBtn"),
-          guideBtn: document.getElementById("guideBtn"),
-          centerLockBtn: document.getElementById("centerLockBtn"),
-          recordBtn: document.getElementById("recordBtn"),
+          outlineGuideBtn: document.getElementById("outlineGuideBtn"),
           pngBtn: document.getElementById("pngBtn"),
-          randomBtn: document.getElementById("randomBtn"),
-          resetBtn: document.getElementById("resetBtn")
-        };
+          recordBtn: document.getElementById("recordBtn")
+        });
 
-        if (!canvas || !ctx) {
-          showToast("Canvasの初期化に失敗しました", true);
-          return;
-        }
+        if (!canvas || !ctx) return;
 
-        // 再生 / 停止
-        ui.stageArea.addEventListener("click", togglePlayPause);
+        // タブ切替（2タブ構成）
+        document.querySelectorAll(".tab-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const target = btn.dataset.tab;
+            document.querySelectorAll(".tab-btn").forEach((b) => {
+              const active = b === btn;
+              b.classList.toggle("active", active);
+              b.setAttribute("aria-selected", String(active));
+            });
+            document.querySelectorAll(".tab-panel").forEach((panel) => {
+              panel.classList.toggle("active", panel.id === `tab-${target}`);
+            });
+          });
+        });
+
+        // 基本操作
+        ui.stage.addEventListener("click", togglePlayPause);
         ui.playPauseBtn.addEventListener("click", togglePlayPause);
 
-        // ガイド枠（長押し）
-        const guideOn = (e) => {
-          if (e && e.cancelable) e.preventDefault();
-          state.showGuide = true;
-          ui.guideBtn.classList.add("active");
-          renderFrame();
-        };
-        const guideOff = () => {
-          if (!state.showGuide) return;
-          state.showGuide = false;
-          ui.guideBtn.classList.remove("active");
-          renderFrame();
-        };
-        ui.guideBtn.addEventListener("pointerdown", guideOn);
-        ui.guideBtn.addEventListener("pointerup", guideOff);
-        ui.guideBtn.addEventListener("pointerleave", guideOff);
-        ui.guideBtn.addEventListener("pointercancel", guideOff);
-        window.addEventListener("pointerup", guideOff);
-        window.addEventListener("pointercancel", guideOff);
-
-        // 中央固定
         ui.centerLockBtn.addEventListener("click", () => {
           state.centerLock = !state.centerLock;
-          sirdsDirty = true;
-          syncControlsFromState();
-          renderFrame();
-          showToast(state.centerLock ? "対象物を中央に固定しました" : "中央固定を解除しました");
-        });
-
-        // 停止時3Dステレオグラム設定
-        ui.sirdsBtn.addEventListener("click", () => {
-          state.sirdsEnabled = !state.sirdsEnabled;
-          sirdsDirty = true;
-          syncControlsFromState();
-          updateStatusUI();
-          renderFrame();
-          showToast(state.sirdsEnabled ? "停止時3DステレオグラムON" : "停止時：完全消滅モード");
-        });
-
-        ui.sirdsModeSelect.addEventListener("change", (e) => {
-          state.sirdsMode = e.target.value;
-          sirdsDirty = true;
-          if (!state.playing && state.sirdsEnabled) renderFrame();
-        });
-
-        ui.sirdsDepth.addEventListener("input", (e) => {
-          state.sirdsDepth = Number(e.target.value);
-          ui.sirdsDepthVal.textContent = `${state.sirdsDepth}px`;
-          sirdsDirty = true;
-          if (!state.playing && state.sirdsEnabled) renderFrame();
-        });
-
-        ui.guideDotsBtn.addEventListener("click", () => {
-          state.showGuideDots = !state.showGuideDots;
-          syncControlsFromState();
-          if (!state.playing && state.sirdsEnabled) renderFrame();
-        });
-
-        // モーション・テクスチャ設定
-        ui.modeSelect.addEventListener("change", (e) => {
-          state.mode = e.target.value;
-          sirdsDirty = true;
+          ui.centerLockBtn.classList.toggle("active", state.centerLock);
+          ui.centerLockBtn.textContent = state.centerLock ? "⊕ 中央固定ON" : "⊕ 中央固定";
           renderFrame();
         });
 
-        ui.bgPatternSelect.addEventListener("change", (e) => {
+        ui.motionTarget.addEventListener("change", (e) => {
+          state.motionTarget = e.target.value;
+          renderFrame();
+        });
+
+        ui.bgPattern.addEventListener("change", (e) => {
           state.bgPattern = e.target.value;
           state.bgOffsetY = 0;
           renderFrame();
         });
 
-        ui.textureSelect.addEventListener("change", (e) => {
+        ui.textureType.addEventListener("change", (e) => {
           state.textureType = e.target.value;
           buildSeamlessTile();
           renderFrame();
         });
 
-        ui.themeSelect.addEventListener("change", (e) => {
-          state.theme = e.target.value;
+        ui.customText.addEventListener("input", (e) => {
+          state.customText = e.target.value.slice(0, 8);
+          if (state.motionTarget === "text") renderFrame();
+        });
+
+        // 調整・出力
+        ui.colorTheme.addEventListener("change", (e) => {
+          state.colorTheme = e.target.value;
           buildSeamlessTile();
           renderFrame();
         });
@@ -1704,27 +1342,30 @@
           state.innerSpeed = Number(e.target.value);
           ui.innerSpeedVal.textContent = `${state.innerSpeed}%`;
         });
-
         ui.bgSpeed.addEventListener("input", (e) => {
           state.bgSpeed = Number(e.target.value);
           ui.bgSpeedVal.textContent = `${state.bgSpeed}%`;
         });
-
-        ui.densitySlider.addEventListener("input", (e) => {
+        ui.density.addEventListener("input", (e) => {
           state.density = Number(e.target.value);
           ui.densityVal.textContent = `${state.density}%`;
           buildSeamlessTile();
           renderFrame();
         });
 
-        // アクション
-        ui.randomBtn.addEventListener("click", applyRandom);
-        ui.resetBtn.addEventListener("click", applyReset);
-        ui.recordBtn.addEventListener("click", toggleRecording);
-        ui.pngBtn.addEventListener("click", savePNG);
+        bindHoldButton(
+          ui.outlineGuideBtn,
+          () => { state.showOutlineGuide = true; renderFrame(); },
+          () => { if (state.showOutlineGuide) { state.showOutlineGuide = false; renderFrame(); } }
+        );
 
+        ui.pngBtn.addEventListener("click", savePNG);
+        ui.recordBtn.addEventListener("click", toggleRecording);
+
+        // Spaceキー（入力欄フォーカス時は無効）
         window.addEventListener("keydown", (e) => {
-          if (e.code === "Space" && e.target.tagName !== "SELECT" && e.target.tagName !== "INPUT") {
+          const tag = e.target && e.target.tagName;
+          if (e.code === "Space" && tag !== "INPUT" && tag !== "SELECT" && tag !== "TEXTAREA") {
             e.preventDefault();
             togglePlayPause();
           }
@@ -1732,22 +1373,18 @@
 
         if (typeof ResizeObserver !== "undefined") {
           resizeObserver = new ResizeObserver(() => resizeCanvas());
-          resizeObserver.observe(ui.stageArea);
+          resizeObserver.observe(ui.stage);
         }
         window.addEventListener("resize", resizeCanvas);
-
         window.addEventListener("beforeunload", () => {
           if (rafId) cancelAnimationFrame(rafId);
           if (resizeObserver) resizeObserver.disconnect();
           if (isRecording) stopRecording();
         });
 
-        initFloaters();
-        syncControlsFromState();
         buildSeamlessTile();
         resizeCanvas();
         updateStatusUI();
-
         lastTime = performance.now();
         loop(lastTime);
       }
@@ -1761,4 +1398,3 @@
   </script>
 </body>
 </html>
-```
